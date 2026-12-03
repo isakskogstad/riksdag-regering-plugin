@@ -38,7 +38,7 @@ import urllib.request
 import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 USER_AGENT = "riksdag-regering-plugin/" + VERSION
 
 G0V = "https://g0v.se"
@@ -1259,8 +1259,8 @@ def mirror_warning(latest: Optional[str], today: str) -> Optional[str]:
         return None
     return (
         f"Speglingen g0v.se uppdaterades senast {latest} ({days} dygn sedan). Det som regeringen har publicerat efter "
-        "det saknas i svaret, så få eller inga träffar betyder inte att inget har publicerats. Säg det i svaret och "
-        "hänvisa till https://www.regeringen.se/pressmeddelanden/ för de senaste dygnen."
+        "det saknas i svaret, så få eller inga träffar betyder inte att inget har publicerats. De senaste dygnens "
+        "publiceringar finns på https://www.regeringen.se/pressmeddelanden/."
     )
 
 

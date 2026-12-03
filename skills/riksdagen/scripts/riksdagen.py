@@ -31,7 +31,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 BASE = "https://data.riksdagen.se"  # the one and only host this script talks to
 USER_AGENT = "riksdag-regering-plugin/" + VERSION
 TIMEOUT = 25.0

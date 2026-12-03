@@ -928,7 +928,7 @@ class Downloads(DownloadHarness):
         self.assertEqual(os.listdir(self.out), ["a.pdf"])
         with open(os.path.join(self.out, "a.pdf"), "rb") as handle:
             self.assertEqual(handle.read(), self.PDF)
-        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.2.0")])
+        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.2.1")])
 
     def test_existing_file_with_identical_size_is_skipped(self):
         rg.download_file(self.URL, self.out, "a.pdf", 10 ** 6)
