@@ -1,6 +1,7 @@
 ---
 name: samla-underlag
 description: Samlar, laddar ner och ordnar underlag från riksdagen och regeringen som filer – PDF-bilagor, dokumenttexter, ledamotsporträtt, öppna dataset och träfflistor som CSV eller JSON – i en mapp med innehållsförteckning. Används när användaren vill ”ladda ner”, ”spara som fil”, ”exportera till Excel”, ”få som CSV”, ”samla allt om …”, ”ta fram alla betänkanden från miljö- och jordbruksutskottet som en Excel-lista”, ”hämta propositionen med bilagor som pdf”, ”bygga en dokumentmapp” eller behöver hela texter och filer i stället för sammanfattningar. Gäller även förfrågningar på engelska om to download, export or collect Swedish parliament and government documents.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
 # Samla underlag
@@ -14,11 +15,11 @@ Gäller begäran en enda fil eller en enda lista: hämta den direkt (steg 3 elle
 Skillen har egna kopior av två skript i mappen `scripts/`:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py <kommando> [flaggor]
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Skripten använder bara Pythons standardbibliotek och gör enbart läsande GET-anrop: `riksdagen.py` till `data.riksdagen.se`, `regeringen.py` till `g0v.se` och, för bilagor, `www.regeringen.se`. `--help` på varje kommando visar alla flaggor.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Skripten använder bara Pythons standardbibliotek och gör enbart läsande GET-anrop: `riksdagen.py` till `data.riksdagen.se`, `regeringen.py` till `g0v.se` och, för bilagor, `www.regeringen.se`. `--help` på varje kommando visar alla flaggor.
 
 ## Arbetsgång
 
@@ -54,8 +55,8 @@ riksdag-regering-underlag/<ämne-eller-ärende>/
 Ta fram listorna innan filerna laddas ner. `--spara` skriver resultatet till fil och svarar med en kort sammanfattning i stället för hela listan. `--alla` hämtar samtliga träffar.
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py sok-dokument --utskott MJU --doktyp bet --rm 2025/26 --alla --spara <mapp>/listor/betankanden-mju.csv
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py sok --amne jordbruk --typer propositioner,sou,ds,kommittedirektiv --from 2025-01-01 --alla --spara <mapp>/listor/regeringen-jordbruk.csv
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --utskott MJU --doktyp bet --rm 2025/26 --alla --spara <mapp>/listor/betankanden-mju.csv
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --amne jordbruk --typer propositioner,sou,ds,kommittedirektiv --from 2025-01-01 --alla --spara <mapp>/listor/regeringen-jordbruk.csv
 ```
 
 CSV-filerna öppnas direkt i Excel och andra kalkylprogram. Använd `.json` som filändelse när datat ska bearbetas vidare.
@@ -67,8 +68,8 @@ Berätta sedan hur många dokument listorna innehåller. **Fråga innan nedladdn
 Hämta ett dokument i taget med id eller adress från listorna.
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py hamta DOK_ID --ut <mapp>/riksdagen
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py hamta "https://www.regeringen.se/…/" --ut <mapp>/regeringen
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" hamta DOK_ID --ut <mapp>/riksdagen
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" hamta "https://www.regeringen.se/…/" --ut <mapp>/regeringen
 ```
 
 - `riksdagen.py hamta` hämtar bilagorna (oftast PDF). Saknas bilagor sparas dokumentets text. Välj själv med `--vad bilagor,text,html,json`.
@@ -103,9 +104,11 @@ Skapa `INNEHALL.md` i mappens rot. Utgå från mallen `assets/INNEHALL-mall.md` 
 
 3. Vilka listor som finns under `listor/` och vad kolumnerna betyder.
 4. Det som inte kom med: filer över storleksgränsen, dokument som saknade bilaga, källor som inte gick att nå.
-5. En rad om att uppgifterna kommer från data.riksdagen.se och från regeringen.se via g0v.se, och att speglingen av regeringen.se uppdateras en gång per dygn.
+5. En rad om att uppgifterna kommer från data.riksdagen.se och från regeringen.se via g0v.se, och när speglingen av regeringen.se senast uppdaterades (den uppdateras normalt en gång per dygn men kan släpa flera dygn).
 
 Uppgifterna till tabellen finns i skriptens svar (`filer`, `kalla`, `hoppade_over`) och i listorna.
+
+Skriv källor enligt `assets/kallformat.md`, som har ett format för varje slag av dokument. Ber användaren om ett PM, en briefing eller ett beslutsunderlag och inte bara om filerna: utgå från `assets/pm-mall.md` och fyll bara i det som har belägg i det hämtade materialet.
 
 ### 6. Lämna över
 

@@ -38,7 +38,7 @@ import urllib.request
 import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 USER_AGENT = "riksdag-regering-plugin/" + VERSION
 
 G0V = "https://g0v.se"
@@ -1248,6 +1248,22 @@ def resolve_since(sedan: Optional[str], dagar: Optional[int], today: str) -> str
     return (datetime.date.fromisoformat(today) - datetime.timedelta(days=days)).isoformat()
 
 
+def mirror_warning(latest: Optional[str], today: str) -> Optional[str]:
+    """Return a warning when the g0v.se mirror lags two days or more behind today's date."""
+    try:
+        latest_date = datetime.date.fromisoformat(str(latest)[:10])
+        days = (datetime.date.fromisoformat(today) - latest_date).days
+    except ValueError:
+        return None
+    if days < 2:
+        return None
+    return (
+        f"Speglingen g0v.se uppdaterades senast {latest} ({days} dygn sedan). Det som regeringen har publicerat efter "
+        "det saknas i svaret, så få eller inga träffar betyder inte att inget har publicerats. Säg det i svaret och "
+        "hänvisa till https://www.regeringen.se/pressmeddelanden/ för de senaste dygnen."
+    )
+
+
 def regering_nytt(query: Dict[str, Any]) -> Dict[str, Any]:
     today = stockholm_date()
     since = resolve_since(query.get("sedan"), query.get("dagar"), today)
@@ -1270,6 +1286,7 @@ def regering_nytt(query: Dict[str, Any]) -> Dict[str, Any]:
         "per_typ": dict(sorted(per_typ.items(), key=lambda kv: (-kv[1], kv[0]))),
         "kunde_inte_hamtas": failed,
         "senast_uppdaterad": latest,
+        "spegling_varning": mirror_warning(latest, today),
     }
     result.update(extra)
     result["dokument"] = [present(m["item"], m["typ"], code_names) for m in page]
@@ -1399,7 +1416,7 @@ def find_item(path: str) -> Tuple[str, Dict[str, Any]]:
             return typ, item
     raise NotFoundError(
         "%s%s/ finns inte i g0v.se:s lista över %s." % (WWW, path, REGERING_TYPER[typ]["namn"].lower()),
-        "Mycket nya sidor kan saknas eftersom g0v.se uppdateras en gång per dygn. Kontrollera adressen med 'sok', "
+        "Mycket nya sidor kan saknas eftersom g0v.se normalt uppdateras en gång per dygn och ibland släpar flera dygn. Kontrollera adressen med 'sok', "
         "eller hämta sidan direkt med webbhämtning från regeringen.se.",
     )
 
@@ -1433,7 +1450,7 @@ def get_regering_dokument(url_or_path: str, offset: int = 0, max_tecken: int = 8
         raise NotFoundError(
             "Hittade inget dokument på %s%s/." % (WWW, path),
             "Kontrollera adressen och använd url-fältet från 'sok'. Mycket nya sidor kan saknas eftersom g0v.se "
-            "uppdateras en gång per dygn; hämta då sidan direkt med webbhämtning från regeringen.se.",
+            "uppdateras normalt en gång per dygn och kan släpa; hämta då sidan direkt med webbhämtning från regeringen.se.",
             source,
         )
     title = re.search(r"^#\s+(.+)$", markdown, re.MULTILINE)
@@ -2017,6 +2034,7 @@ def regering_referens(amnen: bool = False) -> Dict[str, Any]:
         "standardtyper_vid_sokning": DEFAULT_TYPER,
         "departement": departement,
         "senast_uppdaterad": status.get("latest_updated"),
+        "spegling_varning": mirror_warning(status.get("latest_updated"), stockholm_date()),
         "antal_dokument": status.get("items"),
         "kommandon": COMMANDS_OVERVIEW,
     }
@@ -2243,7 +2261,7 @@ PERF_NOTE = (
 )
 
 TOP_DESCRIPTION = """\
-Sök i regeringens och Regeringskansliets publiceringar på regeringen.se via spegeln g0v.se (uppdateras en gång per dygn):
+Sök i regeringens och Regeringskansliets publiceringar på regeringen.se via spegeln g0v.se (uppdateras normalt en gång per dygn, kan släpa flera dygn):
 pressmeddelanden, propositioner, SOU, Ds, kommittédirektiv, lagrådsremisser, remisser, regeringsuppdrag, tal,
 debattartiklar m.m. Endast g0v.se kontaktas (GET), förutom att 'hamta' laddar ned bilagor (PDF m.m.) från
 www.regeringen.se. Resultatets url-fält pekar på https://www.regeringen.se/ men de sidorna hämtas via g0v.se.
@@ -2360,7 +2378,7 @@ def build_parser() -> argparse.ArgumentParser:
         "sok", formatter_class=fmt, allow_abbrev=False, help="Sök regeringens dokument.",
         description="Sök bland dokument och nyheter från regeringen och Regeringskansliet. Filtrera på typ, departement och datum. "
                     "Träffar i titeln rankas först, därefter nyast först. Svaret ger url (används med 'dokument' för hela texten) "
-                    "och har_lagstiftningskedja när 'kedja' kan visa ärendets gång. Data uppdateras en gång per dygn.\n\n" + PERF_NOTE,
+                    "och har_lagstiftningskedja när 'kedja' kan visa ärendets gång. Data uppdateras normalt en gång per dygn men kan släpa flera dygn.\n\n" + PERF_NOTE,
         epilog='Exempel:\n  regeringen.py sok --sok kärnkraft --typer propositioner,sou --antal 5\n'
                '  regeringen.py sok --sok "prop. 2025/26:195" --typer propositioner\n'
                '  regeringen.py sok --typer pressmeddelanden --departement Finansdepartementet --from 2026-01-01\n'
@@ -2377,7 +2395,7 @@ def build_parser() -> argparse.ArgumentParser:
         "nytt", formatter_class=fmt, allow_abbrev=False, help="Vad är nytt sedan ett datum (dagsbevakning).",
         description="Allt som publicerats ELLER uppdaterats från och med ett datum, nyast först, över standardtyperna om inte --typer anges. "
                     "Svaret har sedan, tom (dagens datum, svensk tid), traffar, per_typ (antal per dokumenttyp), dokument och "
-                    "senast_uppdaterad (när g0v.se senast uppdaterades; datan är högst ett dygn gammal). Byggstenen för bevakning: "
+                    "senast_uppdaterad (när g0v.se senast uppdaterades; normalt högst ett dygn sedan) och spegling_varning när speglingen släpar två dygn eller mer. Byggstenen för bevakning: "
                     "TYPISK JOURNALISTANVÄNDNING ÄR --typer pressmeddelanden (en enda lista, ca 2 MB), ev. med --statsrad eller --departement. "
                     "Utan --typer läses alla 12 standardlistorna (ca 11 MB över nätet första gången, därefter från cachen).",
         epilog="Exempel:\n  regeringen.py nytt --typer pressmeddelanden --dagar 7\n"

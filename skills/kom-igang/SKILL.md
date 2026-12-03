@@ -1,6 +1,7 @@
 ---
 name: kom-igang
 description: Introducerar pluginen Riksdag & Regering, kontrollerar att den når sina datakällor och visar vad den kan göra för olika användare. Används när användaren skriver ”kom igång med Riksdag & Regering”, ”vad kan den här pluginen”, ”hur använder jag riksdag-regering”, ”hjälp med pluginen Riksdag & Regering”, ”testa anslutningen till riksdagen och regeringen”, undrar vilka frågor om riksdagen och regeringen som går att ställa, eller när ett skript i pluginen har svarat med nätverksfel och användaren behöver hjälp att tillåta rätt webbplatser. Gäller även frågor på engelska om how to get started with the Swedish parliament and government plugin.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
 # Kom igång med Riksdag & Regering
@@ -12,11 +13,11 @@ Hjälp användaren att komma igång: kontrollera att datakällorna går att nå,
 Skillen har egna kopior av två skript i mappen `scripts/`. Kör de här två kontrollerna:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py sok-dokument --antal 1
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py referens
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --antal 1
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" referens
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Den första kontrollen anropar `data.riksdagen.se`, den andra `g0v.se`. Båda gör bara läsande anrop och skickar inga uppgifter om användaren.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Den första kontrollen anropar `data.riksdagen.se`, den andra `g0v.se`. Båda gör bara läsande anrop och skickar inga uppgifter om användaren.
 
 Tolka resultatet:
 
@@ -45,7 +46,7 @@ Tills det är gjort kan enskilda adresser ofta hämtas med webbhämtning, men s�
 
 Två–tre meningar räcker:
 
-- Pluginen hämtar öppna data från **riksdagen** (officiellt API, uppdateras löpande) och från **regeringen och Regeringskansliet** (regeringen.se via den ideella speglingen g0v.se, uppdateras en gång per dygn).
+- Pluginen hämtar öppna data från **riksdagen** (officiellt API, uppdateras löpande) och från **regeringen och Regeringskansliet** (regeringen.se via den ideella speglingen g0v.se, uppdateras normalt en gång per dygn).
 - Den är **inofficiell** och kommer inte från riksdagen eller Regeringskansliet.
 - Den kräver inget konto och inga nycklar, och den skickar inga uppgifter om användaren.
 
@@ -93,6 +94,8 @@ Skillsen väljs automatiskt utifrån frågan. De och pluginens kommandon går oc
 | `/riksdag-regering:samla-underlag` | Ladda ner dokument och exportera listor till en ordnad mapp |
 | `/riksdag-regering:lagstiftningskedja` | Ett ärende från direktiv till lag |
 | `/riksdag-regering:partiernas-standpunkter` | Partiernas förslag och röster i en sakfråga |
+| `/riksdag-regering:remisser` | Öppna remisser, sista svarsdag och vad remissinstanserna svarade |
+| `/riksdag-regering:anforanden` | Vad som sagts i kammaren, med ordagranna citat och källa |
 | `/riksdag-regering:morgonkoll` | Senaste dygnet och dagens agenda |
 | `/riksdag-regering:veckorapport` | Veckan för ett område, med vad som väntar |
 | `/riksdag-regering:ledamot` | Profil för en ledamot eller ett statsråd |
@@ -104,7 +107,7 @@ Skillsen väljs automatiskt utifrån frågan. De och pluginens kommandon går oc
 
 Nämn de begränsningar som rör det användaren vill göra:
 
-- Dagens publiceringar på regeringen.se kan saknas till nästa dygn.
+- De senaste publiceringarna på regeringen.se kan saknas: speglingen uppdateras normalt en gång per dygn men kan släpa flera dygn, och pluginen säger till när den gör det.
 - Sökningen i regeringens dokument är ordagrann och görs i titel, beteckning och sammanfattning, inte i fulltext.
 - Riksdagens API har ingen fritextsökning i anföranden. Debatter hittas via protokollen.
 - Regeringsärenden finns från hösten 2024 och visar vad som var planerat på föredragningslistan, inte vad som beslutades.

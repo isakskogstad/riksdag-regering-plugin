@@ -1,6 +1,7 @@
 ---
 name: bevakning
 description: Bevakar löpande vad som är nytt i riksdagen och från regeringen sedan en viss tidpunkt och sammanställer det som en källbelagd nyhetsöversikt över flera dokumenttyper – pressmeddelanden, propositioner, utredningar och uppdrag, nya betänkanden, interpellationer och frågor samt kommande debatter, voteringar och utskottsmöten. Används när användaren, till exempel en journalist, utredare eller påverkansaktör, frågar ”vad är nytt sedan sist”, ”vad har hänt den här veckan”, ”följ jordbruksfrågorna”, ”bevaka utbildningsutskottet”, ”håll koll på”, ”ge mig en morgonrapport” eller vill sätta upp en återkommande bevakning. Gäller även frågor på engelska om what is new in Swedish politics. Enstaka uppslagningar i en källa hör till skillen riksdagen eller regeringen.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
 # Bevakning
@@ -12,11 +13,11 @@ Ta fram vad som har hänt sedan sist inom det användaren följer, och vad som s
 Skillen har egna kopior av två skript i mappen `scripts/`:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py <kommando> [flaggor]
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Skripten använder bara Pythons standardbibliotek och gör enbart läsande GET-anrop: `riksdagen.py` till `data.riksdagen.se` och `regeringen.py` till `g0v.se`. `--help` på varje kommando visar alla flaggor.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Skripten använder bara Pythons standardbibliotek och gör enbart läsande GET-anrop: `riksdagen.py` till `data.riksdagen.se` och `regeringen.py` till `g0v.se`. `--help` på varje kommando visar alla flaggor.
 
 ## Arbetsgång
 
@@ -46,9 +47,9 @@ Fönstret är tiden sedan förra körningen. Saknas en sådan gäller sju dagar,
 Kör `nytt` med samma fönster mot de källor som bevakningen omfattar. Gäller frågan bara regeringen eller bara riksdagen, anropa bara den.
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py nytt --sedan 2026-11-26 --typer pressmeddelanden --statsrad Svantesson
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py nytt --sedan 2026-11-26 --utskott FiU --doktyp bet,mot
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py nytt --sedan 2026-11-26 --doktyp ip,fr,prop --sok skatt
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" nytt --sedan 2026-11-26 --typer pressmeddelanden --statsrad Svantesson
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" nytt --sedan 2026-11-26 --utskott FiU --doktyp bet,mot
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" nytt --sedan 2026-11-26 --doktyp ip,fr,prop --sok skatt
 ```
 
 - `regeringen.py nytt` ger allt som publicerats eller uppdaterats sedan datumet, nyast först, med antal per typ. Jämför `publicerad` med fönstret och redovisa äldre dokument som uppdaterade, inte som nya. Ange alltid `--typer`: bara `pressmeddelanden` när det är vad som efterfrågas, annars de typer bevakningen gäller. Utan `--typer` hämtas tolv stora listor.
@@ -56,11 +57,11 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py nytt --sedan 2026-11-26 --dokty
 - För ett utskott ger `riksdagen.py utskott KOD` dessutom ledamöter, senaste betänkanden och kommande möten i ett anrop.
 - Hämta fulltext (`dokument`) bara för de poster som ska refereras utförligare. Rubrik och sammanfattning räcker för översikten.
 
-Speglingen av regeringen.se uppdateras en gång per dygn. `senast_uppdaterad` i svaret visar när. Gäller frågan uttryckligen i dag och speglingen är äldre än dagens datum: säg det, och hämta listningen på `https://www.regeringen.se/pressmeddelanden/` med webbhämtning om ett sådant verktyg finns.
+Speglingen av regeringen.se uppdateras normalt en gång per dygn men kan släpa flera dygn. `senast_uppdaterad` i svaret visar när den uppdaterades, och `spegling_varning` finns med när den är två dygn gammal eller mer. Täcker speglingen inte hela perioden: säg överst i översikten vilka dagar som saknas från regeringen, redovisa aldrig noll träffar som att inget har publicerats och länka till `https://www.regeringen.se/pressmeddelanden/`. Gör ett enda försök att hämta den sidan om ett webbhämtningsverktyg finns; lyckas det inte, gå vidare utan fler försök.
 
 ### 3. Sammanställ översikten
 
-Skriv för en läsare som har ont om tid. Det viktigaste först, en rad per händelse, alltid med länk. Mallen finns också som fil i `assets/oversikt-mall.md`.
+Skriv för en läsare som har ont om tid. Det viktigaste först, en rad per händelse, alltid med länk. Mallen finns också som fil i `assets/oversikt-mall.md`. För en veckorapport med läst innehåll, beslut och voteringar finns `assets/veckorapport-mall.md`.
 
 ```markdown
 # Bevakning: <vad som följs>

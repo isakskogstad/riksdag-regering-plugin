@@ -757,6 +757,20 @@ class Nytt(BaseCase):
         self.assertEqual(result["per_typ"], {"pressmeddelanden": 2})
         self.assertEqual(result["senast_uppdaterad"], "2026-12-01 11:55:24")
 
+    def test_warns_when_the_mirror_lags_two_days_or_more(self):
+        result = rg.regering_nytt({"typer": ["pressmeddelanden"]})
+        self.assertIn("2026-12-01 11:55:24 (2 dygn sedan)", result["spegling_varning"])
+        self.assertIn("https://www.regeringen.se/pressmeddelanden/", result["spegling_varning"])
+        self.assertIn("spegling_varning", rg.regering_referens())
+
+    def test_no_warning_when_the_mirror_is_fresh_or_the_date_is_unreadable(self):
+        self.assertIsNone(rg.mirror_warning("2026-12-02 11:55:24", "2026-12-03"))
+        self.assertIsNone(rg.mirror_warning("2026-12-03 04:00:00", "2026-12-03"))
+        self.assertIsNone(rg.mirror_warning(None, "2026-12-03"))
+        self.assertIsNone(rg.mirror_warning("x", "2026-12-03"))
+        rg.stockholm_date = lambda now_utc=None: "2026-12-02"
+        self.assertNotIn("spegling_varning", rg.regering_nytt({"typer": ["pressmeddelanden"]}))
+
     def test_sedan_and_dagar(self):
         self.assertEqual(rg.regering_nytt({"typer": ["pressmeddelanden"], "sedan": "2026-10-01"})["traffar"], 3)
         self.assertEqual(rg.regering_nytt({"typer": ["pressmeddelanden"], "dagar": 1})["sedan"], "2026-12-02")
@@ -914,7 +928,7 @@ class Downloads(DownloadHarness):
         self.assertEqual(os.listdir(self.out), ["a.pdf"])
         with open(os.path.join(self.out, "a.pdf"), "rb") as handle:
             self.assertEqual(handle.read(), self.PDF)
-        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.1.0")])
+        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.2.0")])
 
     def test_existing_file_with_identical_size_is_skipped(self):
         rg.download_file(self.URL, self.out, "a.pdf", 10 ** 6)

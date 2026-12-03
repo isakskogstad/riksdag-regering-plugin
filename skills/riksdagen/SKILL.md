@@ -1,6 +1,7 @@
 ---
 name: riksdagen
 description: Hämtar och granskar öppna data från Sveriges riksdag (data.riksdagen.se) med ett medföljande Python-skript. Används när användaren frågar om motioner, propositioner, betänkanden, interpellationer, skriftliga frågor och svar, protokoll, riksdagsledamöter, utskott och utskottens underlag, anföranden och debatter i kammaren, voteringar (”hur röstade partierna om …”, ”hur röstade ledamoten …”) eller riksdagens kalender (”vad händer i riksdagen i veckan”, ”när röstar riksdagen om …”), eller nämner riksdagen, ett riksmöte, ett dok_id eller en beteckning som 2025/26:FiU1. Gäller även frågor på engelska om the Swedish parliament (Riksdag), its members, votes and documents. Regeringens egna publiceringar på regeringen.se hör till skillen regeringen.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *)
 ---
 
 # Riksdagen
@@ -12,10 +13,10 @@ Hämta uppgifter om riksdagens dokument, ledamöter, utskott, anföranden, voter
 Skriptet ligger i `scripts/riksdagen.py` i den här skillens mapp. Kör det så här:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Skriptet använder bara Pythons standardbibliotek, anropar enbart `data.riksdagen.se` med läsande GET-anrop och skriver exakt ett JSON-dokument på stdout. `--help` på skriptet och på varje kommando visar alla flaggor med exempel.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Skriptet använder bara Pythons standardbibliotek, anropar enbart `data.riksdagen.se` med läsande GET-anrop och skriver exakt ett JSON-dokument på stdout. `--help` på skriptet och på varje kommando visar alla flaggor med exempel.
 
 ## Kommandon
 
@@ -50,7 +51,7 @@ Riksmöte anges som `2025/26` för riksdagens egna dokument. SOU, Ds, kommittéd
 **Motioner från ett parti om ett ämne**
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py sok-dokument --sok kärnkraft --doktyp mot --parti M --rm 2025/26
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --sok kärnkraft --doktyp mot --parti M --rm 2025/26
 ```
 
 **Ett utskotts underlag**

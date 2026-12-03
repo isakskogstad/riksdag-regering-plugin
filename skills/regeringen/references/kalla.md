@@ -14,7 +14,7 @@ Läs den här filen när en sökning ger oväntat resultat, när täckningen ifr
 | Koder för departement, statsråd och ämnen samt senaste uppdatering | `g0v.se/api/codes.json`, `api/latest_updated.json` | alla kommandon |
 | Bilagor, oftast PDF | `www.regeringen.se/contentassets/…` | bara `hamta` |
 
-g0v.se är ett ideellt projekt från Civic Tech Sweden som speglar regeringen.se en gång per dygn. Sökning och filtrering görs lokalt i de nedladdade listorna. Inga sökord skickas till någon server.
+g0v.se är ett ideellt projekt från Civic Tech Sweden som normalt speglar regeringen.se en gång per dygn. Uppdateringen kan utebli i flera dygn; `nytt` och `referens` svarar då med `spegling_varning`. Sökning och filtrering görs lokalt i de nedladdade listorna. Inga sökord skickas till någon server.
 
 ## Cache och svarstider
 

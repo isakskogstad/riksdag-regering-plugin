@@ -9,7 +9,15 @@
     {
       "name": "riksdag-regering",
       "source": "./",
-      "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen: sök dokument, ledamöter, voteringar och pressmeddelanden, bevaka vad som är nytt, följ ärenden från direktiv till lag, jämför partiernas förslag och ladda ner dokument och listor. Inget konto och inga nycklar behövs."
+      "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen: sök dokument, ledamöter, voteringar och pressmeddelanden, bevaka vad som är nytt, följ ärenden från direktiv till lag, jämför partiernas förslag och ladda ner dokument och listor. Inget konto och inga nycklar behövs.",
+      "category": "research",
+      "tags": [
+        "riksdagen",
+        "regeringen",
+        "sverige",
+        "politik",
+        "oppna-data"
+      ]
     }
   ]
 }

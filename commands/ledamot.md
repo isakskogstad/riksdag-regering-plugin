@@ -5,6 +5,8 @@ argument-hint: "[namn]"
 
 Ta fram en profil för en riksdagsledamot eller ett statsråd med pluginens skill `riksdagen`.
 
+Ladda först skillen `riksdagen`. Kommandona nedan är underkommandon till skillens skript `riksdagen.py`, och skillen anger var skriptet ligger. Leta inte efter det i filsystemet.
+
 1. Namnet är det användaren skrev efter kommandot. Saknas namn: fråga efter det.
 2. Slå upp personen med `sok-ledamoter --namn`. Finns flera träffar: visa dem med parti och valkrets och fråga vem som avses.
 3. Hämta profilen med `ledamot` och därefter, för innevarande riksmöte, personens senaste motioner, interpellationer och frågor, anföranden och röster.

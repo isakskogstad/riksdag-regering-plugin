@@ -5,7 +5,7 @@ argument-hint: "[text, fil eller påstående]"
 
 Kontrollera påståenden om svensk politik mot riksdagens och regeringens öppna data.
 
-Använd agenten `faktagranskare` från den här pluginen om agenter finns tillgängliga och texten innehåller många påståenden. Gör annars kontrollen direkt med skillsen `riksdagen` och `regeringen`.
+Använd agenten `faktagranskare` från den här pluginen om agenter finns tillgängliga och texten innehåller många påståenden. Gör annars kontrollen direkt med skillsen `riksdagen` och `regeringen`. Ladda skillsen innan du kör något: de anger var skripten `riksdagen.py` och `regeringen.py` ligger.
 
 1. Underlaget är det användaren skrev efter kommandot, en bifogad fil eller den text som senast diskuterades. Saknas underlag: be om det.
 2. Plocka ut de påståenden som går att kontrollera: vad riksdagen beslutade, hur ett parti eller en ledamot röstade, vad en motion eller proposition innehåller, vem som har ett uppdrag, datum, beteckningar, antal och citat ur anföranden. Åsikter och värderingar kontrolleras inte.

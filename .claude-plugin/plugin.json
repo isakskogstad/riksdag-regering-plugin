@@ -1,7 +1,7 @@
 {
   "name": "riksdag-regering",
   "displayName": "Riksdag & Regering (inofficiell)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen: sök dokument, ledamöter, voteringar och pressmeddelanden, bevaka vad som är nytt, följ ärenden från direktiv till lag, jämför partiernas förslag och ladda ner dokument och listor. Inget konto och inga nycklar behövs.",
   "icon": "./assets/icon.png",
   "author": {

@@ -4,7 +4,7 @@ Ger Claude systematisk åtkomst till öppna data från Sveriges riksdag och frå
 
 **Inofficiell.** Pluginen är ett fristående projekt med öppen källkod. Den kommer inte från, och är inte godkänd av, Sveriges riksdag, Riksdagsförvaltningen, regeringen eller Regeringskansliet.
 
-Pluginen består av skills med Python-skript, kommandon och två agenter. Den har ingen MCP-server och inga hooks, så ingenting körs automatiskt: skripten körs bara när Claude ombeds hämta något. Den installerar ingenting och kräver varken konto eller nycklar.
+Pluginen består av skills med Python-skript, kommandon och fyra agenter. Den har ingen MCP-server och inga hooks, så ingenting körs automatiskt: skripten körs bara när Claude ombeds hämta något. Den installerar ingenting och kräver varken konto eller nycklar.
 
 ## Vem den är till för
 
@@ -33,8 +33,14 @@ I chatten och Cowork behöver tre webbplatser vara tillåtna för att skripten s
 | `samla-underlag` | Nedladdning av PDF-bilagor, dokumenttexter, porträtt och dataset samt export av listor till CSV och JSON, i en mapp med innehållsförteckning |
 | `lagstiftningskedja` | Ett ärendes väg från kommittédirektiv och utredning via remiss, lagrådsremiss och proposition till riksdagsbeslut och lag |
 | `partiernas-standpunkter` | Vad partierna tycker i en sakfråga, belagt med motionsyrkanden, reservationer och röster |
+| `remisser` | Öppna remisser med sista svarsdag, remissinstanser och vad en viss organisation eller myndighet svarade |
+| `anforanden` | Vad en ledamot, ett statsråd eller ett parti har sagt i kammaren, med ordagranna citat, datum, protokoll och länk |
 
-Skillsen kan också anropas direkt, till exempel `/riksdag-regering:bevakning` eller `/riksdag-regering:lagstiftningskedja`.
+Skillsen kan också anropas direkt, till exempel `/riksdag-regering:bevakning` eller `/riksdag-regering:remisser`.
+
+I Claude Code får varje skill köra sina egna medföljande skript utan att fråga om lov för varje anrop (`allowed-tools` i skillens huvud). Tillståndet gäller bara de två skripten och bara medan skillen används.
+
+Till skillsen hör mallar som Claude fyller i: en bevakningsöversikt och en veckorapport (`bevakning`), samt en innehållsförteckning, en PM-mall och ett gemensamt källformat (`samla-underlag`).
 
 ## Kommandon
 
@@ -57,6 +63,8 @@ I chatten laddas kommandon som skills och används när frågan passar. I Cowork
 | --- | --- |
 | `utredare` | Större genomgångar som kräver många sökningar och flera dokument, med ett källbelagt underlag som resultat |
 | `faktagranskare` | Faktakoll av en hel text: varje påstående prövas mot primärkällan och bedöms |
+| `debattanalytiker` | Genomgång av vad som sagts i kammaren över tid, med ordagranna citat och källa på vart och ett |
+| `partiforskare` | Ett partis ståndpunkt i en sakfråga i ett fast format; startas en gång per parti, parallellt, för grundliga partijämförelser |
 
 Agenterna laddas i Cowork och Claude Code. I chatten görs samma arbete direkt med skillsen, och ingen funktion är beroende av en agent.
 
@@ -71,6 +79,9 @@ Agenterna laddas i Cowork och Claude Code. I chatten görs samma arbete direkt m
 - Vad tycker riksdagspartierna om vinster i skolan?
 - Hur många propositioner har varje departement lämnat i år?
 - Ladda ner propositionen med bilagor som pdf.
+- Vilka remisser från Finansdepartementet är öppna, och när går svarstiden ut?
+- Vad svarade Boverket på remissen?
+- Vad sa finansministern i budgetdebatten? Ge mig citat med källa.
 
 ## Vad pluginen kör, skickar och hämtar
 
@@ -79,7 +90,7 @@ Skillsen ber Claude köra två medföljande Python-skript, `riksdagen.py` och `r
 | Värd | Vad som hämtas | Vad som skickas |
 | --- | --- | --- |
 | `data.riksdagen.se` | Riksdagens officiella öppna data: dokument, ledamöter, voteringar, anföranden, kalender, bilagor, porträtt och dataset | Sökparametrar i adressen: sökord, dokumenttyp, riksmöte, parti, utskott, datum samt id för dokument, ledamot och votering |
-| `g0v.se` | En fristående, ideellt driven spegling av regeringen.se som uppdateras en gång per dygn (Regeringskansliet har inget eget API): listor per dokumenttyp, sidor som Markdown, lagstiftningskedjor och regeringsärenden | Ingenting utöver adressen till den lista eller sida som hämtas. Sökning och filtrering sker lokalt |
+| `g0v.se` | En fristående, ideellt driven spegling av regeringen.se som normalt uppdateras en gång per dygn (ibland med flera dygns eftersläpning; Regeringskansliet har inget eget API): listor per dokumenttyp, sidor som Markdown, lagstiftningskedjor och regeringsärenden | Ingenting utöver adressen till den lista eller sida som hämtas. Sökning och filtrering sker lokalt |
 | `www.regeringen.se` | Bilagor (oftast PDF) till regeringens dokument, och bara när användaren ber om att få dem nedladdade | Ingenting utöver bilagans adress |
 
 Länkarna i svaren pekar på `www.riksdagen.se` och `www.regeringen.se` så att uppgifterna kan kontrolleras mot källan. Om skripten inte når nätet kan Claude erbjuda att hämta enskilda publika adresser på samma webbplatser med sin vanliga webbhämtning. Det görs först när användaren har sagt ja.
@@ -106,8 +117,20 @@ Om en domän är blockerad svarar skriptet med ett tydligt fel som säger vilken
 ## Källor och begränsningar
 
 - **Riksdagen:** officiella data som uppdateras löpande. Kalendern innehåller planerade händelser och ungefär en månad bakåt; äldre dagar i kammaren hämtas som dagordning. Riksdagens API har ingen fritextsökning i anföranden, så debatter om ett ämne hittas via betänkandet, protokollen eller talaren. Ljud och video från debatterna laddas inte ner. Svaren ger talare, tider och länk till riksdagen.se.
-- **Regeringen:** g0v.se uppdateras en gång per dygn, så dagens publiceringar kan saknas. Sökningen är ordagrann och görs i titel, beteckning och sammanfattning, inte i dokumentens fulltext. Täckningen bakåt i tiden skiljer sig mellan dokumenttyperna, och regeringsärenden finns från hösten 2024. Listorna är stora, så den första sökningen efter en uppdatering tar några sekunder längre än de följande.
+- **Regeringen:** g0v.se uppdateras normalt en gång per dygn men kan släpa flera dygn, så de senaste publiceringarna kan saknas. Pluginen säger till när speglingen är två dygn gammal eller mer. Sökningen är ordagrann och görs i titel, beteckning och sammanfattning, inte i dokumentens fulltext. Täckningen bakåt i tiden skiljer sig mellan dokumenttyperna, och regeringsärenden finns från hösten 2024. Listorna är stora, så den första sökningen efter en uppdatering tar några sekunder längre än de följande.
 - Uppgifterna återges som källorna lämnar dem. Kontrollera viktiga uppgifter mot originaldokumentet via länken i svaret.
+
+## Felsökning
+
+| Problem | Gör så här |
+| --- | --- |
+| Pluginen eller dess skills syns inte | Öppna `/plugin` och läs fliken **Errors**. Kör sedan `/reload-plugins`. |
+| Ingen skill används för frågan | Anropa den direkt, till exempel `/riksdag-regering:riksdagen`, eller börja med `/riksdag-regering:kom-igang`. |
+| Skriptet når inte nätet i chatten eller Cowork | Tillåt `data.riksdagen.se`, `g0v.se` och `www.regeringen.se`, se [Nätverksåtkomst](#nätverksåtkomst-i-chatten-och-cowork). |
+| Inget nytt från regeringen trots att något har publicerats | Speglingen g0v.se släpar. Svaret anger när den senast uppdaterades. Läs de senaste dagarna direkt på regeringen.se. |
+| Claude frågar om lov för varje skriptanrop | Tillståndet gäller anrop i formen `python3 "<skillens mapp>/scripts/…py" …`. Sammansatta kommandon med rör eller variabler kräver fortfarande ett ja. |
+| Gammal version efter en uppdatering | Kör `claude plugin update riksdag-regering@riksdag-regering-plugin` och sedan `/reload-plugins`. Automatisk uppdatering är avstängd som standard för marketplaces från tredje part. |
+| Annat fel i Claude Code | Starta med `claude --debug` och kör `claude plugin validate` i pluginmappen. Rapportera gärna felet som ett ärende på GitHub. |
 
 ## Personuppgifter
 
@@ -159,7 +182,7 @@ Skripten finns i en kopia per skill, eftersom varje skill ska fungera för sig. 
 python3 tests/sync_scripts.py
 ```
 
-Mappen `evals/` innehåller eval-fall som jämför Claudes svar med och utan pluginen. De anropar de riktiga källorna och kör Claude, så de kostar användning:
+Mappen `evals/` innehåller eval-fall som jämför Claude med och utan pluginen. `claude plugin eval` kör varje fall i en sandlåda utan nätverk, så fallen mäter det som går att mäta där: att rätt skill laddas, att rätt skript anropas med rätt argument och att svaret inte hittar på uppgifter när källan inte nås. Svarens innehåll mot de riktiga källorna prövas i stället i en vanlig session. Fallen kör Claude, så de kostar användning:
 
 ```bash
 claude plugin eval . --allow-tools Bash Write
@@ -173,4 +196,4 @@ MIT, se `LICENSE`. Källkod, ärenden och förslag: <https://github.com/isakskog
 
 ## English summary
 
-Unofficial, open-source Claude plugin for Swedish parliament (Riksdag) and government open data. It is not affiliated with or endorsed by the Swedish Riksdag or the Government Offices of Sweden. The plugin consists of skills, commands and two agents, with no hooks and no MCP server, so nothing runs automatically. The skills ask Claude to run two bundled Python scripts (standard library only, no package installs, no credentials). The scripts make read-only HTTPS GET requests to exactly three hosts: `data.riksdagen.se` (the Riksdag's official open data API; search parameters are sent in the query string), `g0v.se` (a volunteer-run daily mirror of regeringen.se; only the path of the requested list or page is sent, filtering happens locally) and `www.regeringen.se` (attachments such as PDFs, only when the user asks to download them). No user data, conversation content or user files are sent anywhere. Files are written only to the output folder the user chooses for downloads and exports, and to a cache of public lists in the system temp directory.
+Unofficial, open-source Claude plugin for Swedish parliament (Riksdag) and government open data. It is not affiliated with or endorsed by the Swedish Riksdag or the Government Offices of Sweden. The plugin consists of skills, commands and four agents, with no hooks and no MCP server, so nothing runs automatically. The skills ask Claude to run two bundled Python scripts (standard library only, no package installs, no credentials). The scripts make read-only HTTPS GET requests to exactly three hosts: `data.riksdagen.se` (the Riksdag's official open data API; search parameters are sent in the query string), `g0v.se` (a volunteer-run daily mirror of regeringen.se; only the path of the requested list or page is sent, filtering happens locally) and `www.regeringen.se` (attachments such as PDFs, only when the user asks to download them). No user data, conversation content or user files are sent anywhere. Files are written only to the output folder the user chooses for downloads and exports, and to a cache of public lists in the system temp directory.

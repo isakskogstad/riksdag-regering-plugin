@@ -1,6 +1,7 @@
 ---
 name: regeringen
 description: Hämtar och granskar publiceringar från regeringen och Regeringskansliet (regeringen.se via den öppna speglingen g0v.se) med ett medföljande Python-skript. Används när användaren frågar om pressmeddelanden, propositioner, skrivelser, lagrådsremisser, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal, debattartiklar eller regeringsärenden, vill veta vad regeringen, ett departement eller ett statsråd har publicerat eller beslutat (”vad har regeringen sagt om …”, ”senaste pressmeddelandena från finansministern”, ”vilka ärenden tog regeringen upp förra veckan”) eller vill ha statistik (”hur många propositioner per departement i år”). Gäller även frågor på engelska om the Swedish government and its publications. Riksdagens behandling, voteringar, motioner och ledamöter hör till skillen riksdagen.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
 # Regeringen
@@ -9,9 +10,9 @@ Hämta dokument och nyheter som regeringen och Regeringskansliet har publicerat 
 
 ## Om källan
 
-Regeringskansliet har inget eget API. Skriptet läser därför **g0v.se**, en fristående och ideellt driven spegling av regeringen.se som uppdateras en gång per dygn. Det får tre följder:
+Regeringskansliet har inget eget API. Skriptet läser därför **g0v.se**, en fristående och ideellt driven spegling av regeringen.se som normalt uppdateras en gång per dygn men ibland släpar flera dygn. Det får tre följder:
 
-- Dagens publiceringar kan saknas. `senast_uppdaterad` i svaren från `nytt` och `referens` visar när speglingen senast uppdaterades.
+- De senaste dygnens publiceringar kan saknas. `senast_uppdaterad` i svaren från `nytt` och `referens` visar när speglingen senast uppdaterades, och `spegling_varning` finns med när den släpar två dygn eller mer. Finns varningen: säg i svaret vilken tid datat täcker, och tolka inte noll träffar som att inget har publicerats.
 - Tjänsten är liten. Var sparsam: begränsa `--typer` till det frågan gäller och upprepa inte samma sökning i onödan.
 - Listorna per dokumenttyp är stora. Skriptet sparar en bantad kopia i systemets temporärkatalog. Den används i sex timmar och ligger kvar tills den skrivs över eller töms med `cache --rensa`. Den första sökningen i en typ tar därför några sekunder längre än de följande. Förloppet skrivs på stderr.
 
@@ -20,10 +21,10 @@ Regeringskansliet har inget eget API. Skriptet läser därför **g0v.se**, en fr
 Skriptet ligger i `scripts/regeringen.py` i den här skillens mapp. Kör det så här:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Skriptet använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop och skriver exakt ett JSON-dokument på stdout. Det anropar `g0v.se`, och `www.regeringen.se` bara när bilagor laddas ner med `hamta`. Länkarna i svaren går till `www.regeringen.se`. `--help` på skriptet och på varje kommando visar alla flaggor med exempel.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Skriptet använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop och skriver exakt ett JSON-dokument på stdout. Det anropar `g0v.se`, och `www.regeringen.se` bara när bilagor laddas ner med `hamta`. Länkarna i svaren går till `www.regeringen.se`. `--help` på skriptet och på varje kommando visar alla flaggor med exempel.
 
 ## Kommandon
 
@@ -44,7 +45,7 @@ Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där de
 ## Söka
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py sok --sok "elpris" --typer pressmeddelanden --from 2026-06-01
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --sok "elpris" --typer pressmeddelanden --from 2026-06-01
 ```
 
 - Ange alltid `--typer` när frågan pekar ut en dokumenttyp. Utan `--typer` söks tolv vanliga typer (pressmeddelanden, propositioner, skrivelser, lagrådsremisser, SOU, Ds, kommittédirektiv, remisser, regeringsuppdrag, tal, debattartiklar och artiklar), vilket kräver fler och större hämtningar. Övriga typer, som `rapporter`, `faktapromemorior` och `overenskommelser`, måste anges uttryckligen. `referens` listar alla nycklar.
@@ -60,7 +61,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py sok --sok "elpris" --typer pre
 ## Vad som är nytt
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py nytt --typer pressmeddelanden --dagar 7 --statsrad Svantesson
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" nytt --typer pressmeddelanden --dagar 7 --statsrad Svantesson
 ```
 
 `nytt` ger allt som publicerats eller uppdaterats sedan ett datum, nyast först, med antal per typ. Samma filter som `sok`. Ange `--typer pressmeddelanden` när bara pressmeddelanden efterfrågas, eftersom det bara kräver en lista. För återkommande bevakning över både regering och riksdag, använd skillen `bevakning`.
@@ -68,7 +69,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py nytt --typer pressmeddelanden 
 ## Läsa och ladda ner
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py dokument "https://www.regeringen.se/pressmeddelanden/…/"
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" dokument "https://www.regeringen.se/pressmeddelanden/…/"
 ```
 
 `dokument` tar `url` från en sökträff. Bara adresser på regeringen.se (eller samma sida på g0v.se) godtas. Långa sidor levereras i fönster om 8 000 tecken: finns `next_offset` i svaret, kör igen med `--offset <next_offset>`.
@@ -86,7 +87,7 @@ Ange `--ut` med en mapp som användaren kommer åt: uppgiftens mapp i Cowork, ka
 ## Remisser
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py remisser --oppna --departement finans
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" remisser --oppna --departement finans
 ```
 
 `remisser` listar remisser med `sista_svarsdag`, `oppen` och antal bilagor, nyast först. `--oppna` ger bara dem som fortfarande går att svara på. Filtrera med `--departement`, `--amne`, `--sok` och `--dagar` eller `--from` och `--tom`. Svarsdatumet läses ur varje remissida, så kommandot gör ett anrop per listad remiss första gången och högst 60 per körning. `genomsokta` visar hur många sidor som lästes. Saknas `sista_svarsdag` står datumet inte på sidan.
@@ -96,7 +97,7 @@ Remissvaren ligger som bilagor på remissens sida. Lista dem med `bilagor URL`, 
 ## Statistik och export
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py statistik --typer propositioner --from 2026-01-01 --gruppering departement
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" statistik --typer propositioner --from 2026-01-01 --gruppering departement
 ```
 
 `--gruppering` är `departement`, `statsrad`, `amne`, `typ`, `manad` eller `ar`, med samma filter som `sok`. Ett dokument med två avsändande departement räknas en gång för varje. Ange tydliga datumgränser och redovisa dem tillsammans med siffrorna.
@@ -106,7 +107,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py statistik --typer propositione
 ## Regeringsärenden
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py arenden --departement finans --from 2026-11-23 --tom 2026-11-29
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" arenden --departement finans --from 2026-11-23 --tom 2026-11-29
 ```
 
 Planerade ärenden på föredragningslistan till regeringens veckovisa sammanträden: rubrik, departement, föredragande statsråd, diarienummer, vecka och datum. Filtrera med `--sok`, `--departement`, `--statsrad`, `--diarienummer`, `--ar`, `--vecka`, `--from` och `--tom`. Förteckningen visar vad som var planerat och är inget bevis för att beslutet fattades eller hur det blev. Skriv därför ”stod på föredragningslistan”, inte ”regeringen beslutade”. Den innehåller bara rubriker och täcker sammanträden från hösten 2024. `tacker_sammantraden` i svaret anger den exakta perioden. Äldre förteckningar finns som PDF via `sok --typer arendeforteckningar`.

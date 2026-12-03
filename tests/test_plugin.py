@@ -21,10 +21,10 @@ SKILLS = ROOT / "skills"
 BOTH = ["lagstiftningskedja", "samla-underlag", "bevakning", "kom-igang"]
 COPIES = {
     SKILLS / "riksdagen" / "scripts" / "riksdagen.py": [
-        SKILLS / name / "scripts" / "riksdagen.py" for name in BOTH + ["partiernas-standpunkter"]
+        SKILLS / name / "scripts" / "riksdagen.py" for name in BOTH + ["partiernas-standpunkter", "anforanden"]
     ],
     SKILLS / "regeringen" / "scripts" / "regeringen.py": [
-        SKILLS / name / "scripts" / "regeringen.py" for name in BOTH
+        SKILLS / name / "scripts" / "regeringen.py" for name in BOTH + ["remisser"]
     ],
 }
 
@@ -159,19 +159,29 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(
             [p.name for p in skill_dirs],
             [
+                "anforanden",
                 "bevakning",
                 "kom-igang",
                 "lagstiftningskedja",
                 "partiernas-standpunkter",
                 "regeringen",
+                "remisser",
                 "riksdagen",
                 "samla-underlag",
             ],
         )
         for skill in skill_dirs:
             fields = frontmatter(skill / "SKILL.md")
-            # Only fields the Agent Skills specification defines, so every surface accepts the file.
-            self.assertLessEqual(set(fields), {"name", "description", "license", "compatibility"}, skill.name)
+            # Only fields that uploads outside Claude Code accept (the Agent Skills specification plus
+            # allowed-tools); any other key is a hard error there.
+            self.assertLessEqual(
+                set(fields), {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}, skill.name
+            )
+            # The grant must cover exactly the bundled scripts, in the same quoted form the body uses.
+            bundled = sorted(p.name for p in (skill / "scripts").glob("*.py"))
+            granted = sorted(re.findall(r'Bash\(python3 "\$\{CLAUDE_SKILL_DIR\}/scripts/([a-z]+\.py)" \*\)', fields.get("allowed-tools", "")))
+            self.assertEqual(granted, bundled, skill.name)
+            self.assertEqual(len(re.findall(r"Bash\(", fields.get("allowed-tools", ""))), len(bundled), skill.name)
             self.assertEqual(fields.get("name"), skill.name)
             self.assertGreater(len(fields.get("description", "")), 80, skill.name)
             self.assertLessEqual(len(fields["description"]), MAX_DESCRIPTION, skill.name)
@@ -179,16 +189,24 @@ class FilesTest(unittest.TestCase):
             self.assertLess(body.count("\n"), 500, skill.name)
             # "$" followed by a digit or ARGUMENTS is an argument placeholder in Claude Code.
             self.assertNotRegex(body, r"\$(\d|ARGUMENTS)", skill.name)
+            # Unquoted paths would not match the allowed-tools rule and would prompt for permission.
+            self.assertNotRegex(body, r"python3 \$\{CLAUDE_SKILL_DIR\}", skill.name)
 
     def test_agents_have_frontmatter(self) -> None:
         agents = sorted((ROOT / "agents").glob("*.md"))
-        self.assertEqual([a.stem for a in agents], ["faktagranskare", "utredare"])
+        self.assertEqual([a.stem for a in agents], ["debattanalytiker", "faktagranskare", "partiforskare", "utredare"])
+        skill_names = {p.name for p in SKILLS.iterdir() if p.is_dir()}
         for agent in agents:
             fields = frontmatter(agent)
             self.assertEqual(fields.get("name"), agent.stem)
             self.assertTrue(fields.get("description", "").startswith("Use this agent when"), agent.name)
             # Plugin agents ignore these fields; keep them out so nothing looks like a permission change.
             self.assertFalse({"hooks", "mcpServers", "permissionMode"} & set(fields), agent.name)
+            # Preloaded skills must exist, and a turn limit stops a runaway search.
+            preloaded = [name.strip() for name in fields.get("skills", "").strip("[]").split(",") if name.strip()]
+            self.assertTrue(preloaded, agent.name)
+            self.assertLessEqual(set(preloaded), skill_names, agent.name)
+            self.assertRegex(fields.get("maxTurns", ""), r"^\d+$", agent.name)
 
     def test_referenced_files_exist(self) -> None:
         for skill_md in SKILLS.glob("*/SKILL.md"):
@@ -210,8 +228,8 @@ class CommandsTest(unittest.TestCase):
             self.assertNotRegex(command.read_text(encoding="utf-8"), r"\$(\d|ARGUMENTS)", command.name)
 
     def test_nothing_runs_automatically_on_the_users_machine(self) -> None:
-        # The directory accepts hooks, local MCP/LSP servers and other auto-run code only from
-        # Verified organizations. Everything here runs only when Claude is asked to run a skill script.
+        # Deliberate choice: everything here runs only when Claude is asked to run a skill script.
+        # Hooks and local servers do not load in chat, and a top-level bin/ blocks installation there.
         for name in ("hooks", ".mcp.json", ".lsp.json", "bin", "monitors", "workflows"):
             self.assertFalse((ROOT / name).exists(), name)
 

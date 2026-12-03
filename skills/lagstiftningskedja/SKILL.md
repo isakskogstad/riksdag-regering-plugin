@@ -1,6 +1,7 @@
 ---
 name: lagstiftningskedja
 description: Följer ett svenskt lagstiftningsärende hela vägen från kommittédirektiv och utredning (SOU, Ds) via remiss, lagrådsremiss och proposition till utskottsbetänkande, riksdagsbeslut, votering och lag (SFS), med data från både regeringen.se och riksdagen. Används när användaren frågar ”vad hände med utredningen om …”, ”vilken SOU ligger bakom propositionen”, ”har förslaget blivit lag”, ”var i processen ligger …”, ”följ ärendet från direktiv till lag” eller anger en beteckning som prop. 2025/26:1, SOU 2025:113 eller dir. 2025:62 och vill se ärendets gång. Gäller även frågor på engelska om the legislative history or status of a Swedish bill.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
 # Lagstiftningskedja
@@ -12,11 +13,11 @@ Sammanställ ett lagstiftningsärendes väg från första direktiv till gälland
 Skillen har egna kopior av två skript i mappen `scripts/`. Kör dem så här:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py <kommando> [flaggor]
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Båda använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop (`regeringen.py` till `g0v.se`, `riksdagen.py` till `data.riksdagen.se`) och skriver ett JSON-dokument på stdout. `--help` visar alla kommandon och flaggor.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Båda använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop (`regeringen.py` till `g0v.se`, `riksdagen.py` till `data.riksdagen.se`) och skriver ett JSON-dokument på stdout. `--help` visar alla kommandon och flaggor.
 
 ## Arbetsgång
 
@@ -28,14 +29,14 @@ Kedjan slås upp med adressen till ett dokument på regeringen.se. Vilket steg i
 - **Beteckning** (prop., SOU, Ds, dir.): sök den ordagrant och begränsa till rätt typ.
 
   ```bash
-  python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py sok --sok "prop. 2025/26:1" --typer propositioner
+  python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --sok "prop. 2025/26:1" --typer propositioner
   ```
 
   Typnycklar: `propositioner`, `sou`, `ds`, `kommittedirektiv`, `lagradsremisser`, `remisser`, `skrivelser`.
 - **Ämne:** sök i de typer som brukar ingå i en kedja och välj den träff som har `har_lagstiftningskedja`.
 
   ```bash
-  python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py sok --sok "socialtjänstlag" --typer propositioner,sou,ds,kommittedirektiv,lagradsremisser,remisser
+  python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --sok "socialtjänstlag" --typer propositioner,sou,ds,kommittedirektiv,lagradsremisser,remisser
   ```
 
   Sökningen är ordagrann: pröva flera böjningsformer. Passar flera olika ärenden, fråga användaren vilket som avses i stället för att gissa.
@@ -43,7 +44,7 @@ Kedjan slås upp med adressen till ett dokument på regeringen.se. Vilket steg i
 ### 2. Hämta kedjan
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/regeringen.py kedja "https://www.regeringen.se/…/"
+python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" kedja "https://www.regeringen.se/…/"
 ```
 
 Svaret har `kedjor` → `faser` → `aktorer` → `steg` → `dokument`. Varje dokument har titel, datum, `url` och antingen `beteckning` (prop., SOU, Ds, dir.) eller `diarienummer` (remisser, lagrådsremisser och promemorior utan nummer). `pagaende` markerar en fas som inte är avslutad, `efterfragat` det dokument som slogs upp och `harledd` en koppling som speglingen har härlett och som därför bör kontrolleras. Ett dokument kan ingå i flera kedjor (`antal_kedjor`): redovisa dem var för sig.
@@ -57,7 +58,7 @@ Regeringens sida slutar i praktiken vid propositionen. Hämta resten från riksd
 1. Hitta propositionen hos riksdagen med riksmöte och nummer ur beteckningen. Prop. 2025/26:1 blir:
 
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py sok-dokument --doktyp prop --rm 2025/26 --nummer 1
+   python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --doktyp prop --rm 2025/26 --nummer 1
    ```
 
 2. Läs ärendet med `dokument DOK_ID --utan-text`. `aktiviteter` visar bordläggning, hänvisning till utskott och beslut, och `relaterade_dokument` pekar på betänkandet och följdmotionerna.
@@ -94,7 +95,7 @@ Utelämna rader som inte finns i ärendet. Alla ärenden börjar inte med ett di
 
 ## Att tänka på
 
-- Speglingen av regeringen.se uppdateras en gång per dygn. Dagens publiceringar kan saknas, medan riksdagens data är aktuella.
+- Speglingen av regeringen.se uppdateras normalt en gång per dygn men kan släpa flera dygn. De senaste publiceringarna kan saknas, medan riksdagens data är aktuella.
 - Datum från regeringen.se är publiceringsdatum, inte beslutsdatum.
 - En proposition kan behandlas i flera betänkanden, och ett betänkande kan behandla flera propositioner. Kontrollera `relaterade_dokument` åt båda håll.
 - Riksdagens beslut gäller utskottets förslag. ”Ja” i en votering är ja till utskottets förslag i den punkten.

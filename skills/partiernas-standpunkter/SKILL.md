@@ -1,6 +1,7 @@
 ---
 name: partiernas-standpunkter
 description: Kartlägger vad riksdagspartierna tycker i en sakfråga utifrån vad de faktiskt har föreslagit och hur de har röstat i riksdagen – motionsyrkanden, reservationer i utskotten och voteringar per parti – med källhänvisningar. Används när användaren frågar ”vad tycker partierna om …”, ”var står Socialdemokraterna i frågan om …”, ”vilka partier vill …”, ”jämför partiernas förslag om …”, ”hur ställer sig partierna till …” eller ber om en partijämförelse eller ståndpunktsöversikt i en sakfråga. Gäller även frågor på engelska om where the Swedish parties stand on an issue. Resultatet av en enskild votering hör till skillen riksdagen.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *)
 ---
 
 # Partiernas ståndpunkter
@@ -12,10 +13,10 @@ Ta fram en källbelagd översikt över riksdagspartiernas ståndpunkter i en sak
 Skillen har en egen kopia av skriptet `scripts/riksdagen.py`. Kör det så här:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py <kommando> [flaggor]
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" <kommando> [flaggor]
 ```
 
-Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Skriptet använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop till `data.riksdagen.se` och skriver ett JSON-dokument på stdout. `--help` visar alla kommandon och flaggor.
+Står `${CLAUDE_SKILL_DIR}` kvar oersatt, använd sökvägen till mappen där den här filen ligger. Kör ett skriptanrop per kommando i exakt den formen, utan `cd`, variabler eller rör (`|`). Då körs skriptet utan behörighetsfråga i Claude Code. Skriptet använder bara Pythons standardbibliotek, gör enbart läsande GET-anrop till `data.riksdagen.se` och skriver ett JSON-dokument på stdout. `--help` visar alla kommandon och flaggor.
 
 ## Arbetsgång
 
@@ -26,7 +27,7 @@ Bestäm sakfråga och period. Utan angiven period gäller innevarande riksmöte:
 ### 2. Samla partiernas motioner
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py partioversikt --sok "kärnkraft" --rm 2025/26
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" partioversikt --sok "kärnkraft" --rm 2025/26
 ```
 
 `partioversikt` söker motioner en gång per parti och ger de mest relevanta träffarna för vart och ett. Pröva synonymer och närliggande ord (kärnkraft, kärnkraftverk, reaktorer) om träffarna är få eller missvisande. Ger riksmötet lite, pröva föregående riksmöte och redovisa då vilket riksmöte varje uppgift kommer från.
@@ -36,12 +37,14 @@ Väg träffarna efter `subtyp`:
 - **Partimotion** och **kommittémotion** uttrycker partiets linje.
 - **Enskild motion** och **flerpartimotion** uttrycker undertecknarnas uppfattning. Redovisa dem som enskilda ledamöters förslag, inte som partiets ståndpunkt.
 
+Ska jämförelsen göras grundligt och finns agenter tillgängliga: starta agenten `partiforskare` en gång per parti, alla samtidigt, med parti, sakfråga och riksmöte i uppdraget. Varje körning gör steg 3–5 för sitt parti och svarar i samma format, så att svaren kan ställas samman i tabellen i steg 6. Gör annars stegen här.
+
 ### 3. Läs yrkandena
 
 Hämta de två–tre mest relevanta motionerna per parti:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py dokument DOK_ID --utan-text
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" dokument DOK_ID --utan-text
 ```
 
 `forslag` innehåller yrkandena ett och ett, med utskottets förslag och kammarens beslut. Det är yrkandena som visar vad partiet vill. Titeln räcker inte, och en motion på många sidor rymmer ofta bara ett par yrkanden om den aktuella frågan. Läs motiveringen (utan `--utan-text`) bara när yrkandet behöver förklaras.
@@ -51,7 +54,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py dokument DOK_ID --utan-text
 Partier i regeringen skriver sällan motioner mot sin egen politik. Deras ståndpunkt syns i propositioner och i hur de röstar:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/riksdagen.py sok-dokument --sok "kärnkraft" --doktyp prop --rm 2025/26
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --sok "kärnkraft" --doktyp prop --rm 2025/26
 ```
 
 Ange vilka partier som bildar regering bara om det framgår av hämtade data eller av användaren. Skriv annars ”regeringen” utan att räkna upp partier.

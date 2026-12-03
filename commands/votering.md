@@ -5,6 +5,8 @@ argument-hint: "[betänkande, t.ex. 2025/26:FiU1, eller en sakfråga]"
 
 Redovisa hur riksdagen röstade, med pluginens skill `riksdagen`.
 
+Ladda först skillen `riksdagen`. Kommandona nedan är underkommandon till skillens skript `riksdagen.py`, och skillen anger var skriptet ligger. Leta inte efter det i filsystemet.
+
 1. Utgå från det användaren skrev efter kommandot.
    - En beteckning (till exempel 2025/26:FiU1): sök betänkandet med `sok-dokument --doktyp bet --rm … --beteckning …`.
    - En sakfråga: sök betänkanden med `sok-dokument --sok … --doktyp bet`, visa de mest relevanta och låt användaren välja om det inte är uppenbart.
