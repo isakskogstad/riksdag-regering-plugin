@@ -1,0 +1,17 @@
+{
+  "bevakningar": [
+    {
+      "namn": "Jordbruk och livsmedel",
+      "regeringen": {
+        "typer": ["pressmeddelanden", "propositioner", "sou", "regeringsuppdrag"],
+        "departement": "Landsbygds- och infrastrukturdepartementet",
+        "amne": "jordbruk"
+      },
+      "riksdagen": [
+        {"utskott": "MJU", "doktyp": ["bet", "mot"]},
+        {"doktyp": ["ip", "fr", "prop"], "sok": "jordbruk"}
+      ],
+      "senast_kord": "2026-12-03"
+    }
+  ]
+}

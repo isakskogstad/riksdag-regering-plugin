@@ -1,0 +1,36 @@
+{
+  "name": "riksdag-regering",
+  "displayName": "Riksdag & Regering (inofficiell)",
+  "version": "0.1.0",
+  "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen: sök dokument, ledamöter, voteringar och pressmeddelanden, bevaka vad som är nytt, följ ärenden från direktiv till lag, jämför partiernas förslag och ladda ner dokument och listor. Inget konto och inga nycklar behövs.",
+  "icon": "./assets/icon.png",
+  "author": {
+    "name": "Isak Skogstad",
+    "url": "https://github.com/isakskogstad"
+  },
+  "homepage": "https://github.com/isakskogstad/riksdag-regering-plugin",
+  "repository": "https://github.com/isakskogstad/riksdag-regering-plugin",
+  "documentationUrl": "https://github.com/isakskogstad/riksdag-regering-plugin#readme",
+  "supportUrl": "https://github.com/isakskogstad/riksdag-regering-plugin/issues",
+  "privacyPolicyUrl": "https://github.com/isakskogstad/riksdag-regering-plugin/blob/main/PRIVACY.md",
+  "license": "MIT",
+  "keywords": [
+    "riksdagen",
+    "regeringen",
+    "sverige",
+    "politik",
+    "lagstiftning",
+    "voteringar",
+    "propositioner",
+    "motioner",
+    "oppna-data",
+    "svenska"
+  ],
+  "network": {
+    "hosts": [
+      "data.riksdagen.se",
+      "g0v.se",
+      "www.regeringen.se"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+---
+description: Veckorapport – en källbelagd sammanfattning av veckan i riksdagen och regeringen för ett område, med vad som väntar nästa vecka
+argument-hint: "[område, departement eller utskott]"
+---
+
+Skriv en veckorapport om svensk politik med pluginens skill `bevakning`.
+
+1. Använd det användaren skrev efter kommandot som område. Saknas område: fråga vilket, eller använd en sparad bevakning om en sådan finns i arbetsmappen.
+2. Perioden är de senaste sju dagarna. Ange datumen i rapporten.
+3. Hämta nytt från regeringen och riksdagen för området, och riksdagens kalender för de kommande sju dagarna.
+4. Läs fulltext för de två eller tre viktigaste dokumenten, så att sammanfattningen bygger på innehållet och inte bara på rubrikerna.
+5. Skriv rapporten med rubrikerna **Veckan i korthet**, **Regeringen**, **Riksdagen**, **Beslut och voteringar** och **Nästa vecka**. Varje uppgift ska ha länk till riksdagen.se eller regeringen.se.
+6. Avsluta med vad rapporten inte täcker och när speglingen av regeringen.se senast uppdaterades.
+7. Erbjud att spara rapporten som fil och att spara urvalet som en bevakning.

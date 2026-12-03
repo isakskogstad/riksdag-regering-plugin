@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+__MACOSX/
+__pycache__/
+*.pyc
+.claude/*.local.md
+evals/results/

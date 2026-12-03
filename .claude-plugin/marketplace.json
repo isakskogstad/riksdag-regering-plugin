@@ -1,0 +1,15 @@
+{
+  "name": "riksdag-regering-plugin",
+  "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen.",
+  "owner": {
+    "name": "Isak Skogstad",
+    "url": "https://github.com/isakskogstad"
+  },
+  "plugins": [
+    {
+      "name": "riksdag-regering",
+      "source": "./",
+      "description": "Inofficiell plugin för öppna data från Sveriges riksdag och regeringen: sök dokument, ledamöter, voteringar och pressmeddelanden, bevaka vad som är nytt, följ ärenden från direktiv till lag, jämför partiernas förslag och ladda ner dokument och listor. Inget konto och inga nycklar behövs."
+    }
+  ]
+}

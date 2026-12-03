@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Riksdag &amp; Regering (inofficiell plugin)</title>
+  <rect width="1024" height="1024" rx="224" fill="#0E3A66"/>
+  <!-- Generic classical building: pediment, four columns, base. Not an official emblem. -->
+  <path d="M512 208 L820 392 H204 Z" fill="#FFFFFF"/>
+  <rect x="228" y="424" width="568" height="40" rx="8" fill="#FFFFFF"/>
+  <g fill="#FFFFFF">
+    <rect x="260" y="492" width="72" height="232" rx="10"/>
+    <rect x="404" y="492" width="72" height="232" rx="10"/>
+    <rect x="548" y="492" width="72" height="232" rx="10"/>
+    <rect x="692" y="492" width="72" height="232" rx="10"/>
+  </g>
+  <rect x="228" y="752" width="568" height="40" rx="8" fill="#FFFFFF"/>
+  <rect x="188" y="812" width="648" height="44" rx="10" fill="#F7C948"/>
+  <circle cx="512" cy="322" r="30" fill="#0E3A66"/>
+</svg>
