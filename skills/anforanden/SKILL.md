@@ -1,6 +1,6 @@
 ---
 name: anforanden
-description: Tar fram vad som har sagts i riksdagens kammare – anföranden och repliker per ledamot, statsråd eller parti, med ordagranna citat, datum, protokoll och länk till exakt anförande. Används när användaren frågar ”vad sa finansministern i debatten om …”, ”hitta citatet där … sa …”, ”vad har Magdalena Andersson sagt i kammaren om …”, ”vilka talade i debatten om …”, ”sa hon verkligen så”, ”hur har partiets argument ändrats över tid” eller vill ha citat ur riksdagsdebatter till en artikel eller ett underlag. Gäller även frågor på engelska om speeches and debates in the Swedish Riksdag. Hur partierna röstade hör till skillen riksdagen, och partiernas förslag i sak till skillen partiernas-standpunkter.
+description: Tar fram vad som har sagts i riksdagens kammare – anföranden och repliker per ledamot, statsråd eller parti, med ordagranna citat, datum, protokoll, anförandenummer och länk. Används när användaren frågar ”vad sa finansministern i debatten om …”, ”hitta citatet där … sa …”, ”vad har Magdalena Andersson sagt i kammaren om …”, ”vilka talade i debatten om …”, ”sa hon verkligen så”, ”hur har partiets argument ändrats över tid” eller vill ha citat ur riksdagsdebatter till en artikel eller ett underlag. Gäller även frågor på engelska om speeches and debates in the Swedish Riksdag. Hur partierna röstade hör till skillen riksdagen, och partiernas förslag i sak till skillen partiernas-standpunkter.
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *)
 ---
 
@@ -64,7 +64,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" dagordning 2026-05-06
 python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" anforande HE0917 1
 ```
 
-Svaret har `talare`, `datum`, `protokoll`, `debatt`, `url` och hela `text`. Läs hela anförandet innan något citeras. Ett påstående i en replik kan vara en återgivning av motståndarens ståndpunkt.
+Svaret har `talare`, `datum`, `protokoll`, `debatt`, `url`, `text_url` och hela `text`. Läs hela anförandet innan något citeras. Ett påstående i en replik kan vara en återgivning av motståndarens ståndpunkt.
 
 ### 5. Redovisa
 
@@ -76,7 +76,7 @@ För varje citat:
 Regler:
 
 - Citat återges ordagrant, inom citattecken. Utelämnade delar markeras med […]. Egna sammanfattningar skrivs utan citattecken.
-- Ange alltid datum, protokoll och anförandets nummer. `url` leder till exakt anförande på riksdagen.se.
+- Ange alltid datum, protokoll och anförandets nummer. `url` leder till protokollets sida på riksdagen.se, som inte alltid hoppar till rätt anförande. `text_url` visar just det anförandet hos data.riksdagen.se. Länka protokollet och lägg till `text_url` när läsaren ska kunna kontrollera citatet direkt.
 - Ange talarens roll som protokollet skriver den (”Finansministern Elisabeth Svantesson (M)”).
 - Säg om citatet kommer ur en replik och vem repliken riktades till, när det påverkar tolkningen.
 - Vid jämförelser över tid: ställ citaten i datumordning och låt dem tala för sig själva. Skriv inte att någon ”har ändrat sig” utan två citat som visar det.
@@ -97,4 +97,4 @@ Vid fel skriver skriptet `{"fel": {"typ", "meddelande", "atgard", "url"}}`. Föl
 
 ## Källor
 
-Länka varje citat till anförandet på riksdagen.se (`url`) och ange protokoll och anförandenummer. Pluginen är inofficiell, så vid tveksamhet gäller riksdagens protokoll.
+Länka varje citat till protokollet på riksdagen.se (`url`) och ange protokoll och anförandenummer, så att citatet går att hitta även när länken bara öppnar protokollets början. Pluginen är inofficiell, så vid tveksamhet gäller riksdagens protokoll.

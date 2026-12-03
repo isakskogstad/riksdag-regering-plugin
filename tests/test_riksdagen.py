@@ -277,6 +277,49 @@ class Voteringar(unittest.TestCase):
         self.assertNotIn("ledamoter", result)
         self.assertEqual(len(with_members["ledamoter"]), 5)
 
+    def test_get_votering_without_report_reads_ballots_from_the_vote_list(self):
+        # A vote outside a committee report (e.g. on a proposed prime minister) has a document but no ballots.
+        bare = {"votering": {"dokument": {"titel": "Omröstning: Prövning", "rm": "2026/27", "beteckning": "1015-1",
+                                          "dok_id": "HE191015-1", "datum": "2026-10-15 00:00:00"}}}
+        row = lambda vid, parti, rost: {"votering_id": vid, "rm": "2026/27", "beteckning": "1015-1", "punkt": "0",
+                                        "avser": "frågan", "parti": parti, "rost": rost, "namn": "X"}
+        lst = {"voteringlista": {"votering": [row("3C26", "M", "Ja"), row("3C26", "S", "Nej"), row("3C26", "S", "Nej"), row("OTHER", "S", "Ja")]}}
+        with mock.patch.object(r, "fetch_json", side_effect=[bare, lst]) as fetch:
+            result = r.get_votering("3c26", True)
+        self.assertIn("bet=1015-1", fetch.call_args_list[1][0][0])
+        self.assertEqual(result["totalt"], {"ja": 1, "nej": 2, "avstar": 0, "franvarande": 0})
+        self.assertEqual((result["utfall"], result["titel"], result["datum"]), ("Nej", "Omröstning: Prövning", "2026-10-15"))
+        self.assertEqual(result["behandlat_dok_id"], "HE191015-1")
+        self.assertEqual(len(result["ledamoter"]), 3)
+
+    def test_ledamot_accepts_uuid_ids_of_historical_members(self):
+        args = r.build_parser().parse_args(["ledamot", "d4526171-7191-479c-946d-b7d2c0c1b278"])
+        self.assertEqual(args.intressent_id, "d4526171-7191-479c-946d-b7d2c0c1b278")
+
+    def test_contradictory_arguments_are_input_errors_and_unknown_codes_get_a_note(self):
+        parse = r.build_parser().parse_args
+        for argv in (["sok-dokument", "--from", "2026-12-01", "--tom", "2026-01-01"],
+                     ["nytt", "--sedan", "2999-01-01"],
+                     ["sok-anforanden", "--exkludera-repliker", "--bara-repliker"]):
+            with self.assertRaises(r.RiksdagError) as ctx:
+                r.check_args(parse(argv))
+            self.assertEqual(ctx.exception.typ, "indata", argv)
+        self.assertIn("--doktyp foo", r.check_args(parse(["sok-dokument", "--doktyp", "mot,foo"])))
+        self.assertIn("--organ XXX", r.check_args(parse(["kalender", "--organ", "XXX"])))
+        self.assertIsNone(r.check_args(parse(["sok-dokument", "--doktyp", "mot,bet", "--utskott", "mju"])))
+        self.assertIsNone(r.check_args(parse(["kalender", "--organ", "MjU", "--aktivitet", "vo"])))
+        self.assertTrue(r.is_empty_answer({"traffar": 0, "dokument": []}))
+        self.assertTrue(r.is_empty_answer({"per_doktyp": {"foo": 0}, "dokument": [], "kommande": []}))
+        self.assertFalse(r.is_empty_answer({"traffar": 1535, "dokument": [{}]}))  # a valid code missing from the local list
+        odd = parse(["sok-dokument", "--sok", 'a"b'])
+        r.check_args(odd)
+        self.assertEqual(odd.sok, "a b")
+        with self.assertRaises(r.RiksdagError):
+            r.parse_grupper("S,V;S,M")
+        with self.assertRaises(r.RiksdagError):
+            r.check_download_url(r.BASE + "/../etc/passwd")
+        self.assertEqual(r.summarise_person({"valkrets": "Fyrstadskretsen\r\nLedamot av Andra ka"})["valkrets"], "Fyrstadskretsen")
+
     def test_get_votering_unknown_is_saknas(self):
         with mock.patch.object(r, "fetch_json", return_value={"votering": {"dokvotering": None}}):
             with self.assertRaises(r.RiksdagError) as ctx:
@@ -335,7 +378,7 @@ class Network(unittest.TestCase):
         with mock.patch.object(r.urllib.request, "urlopen", side_effect=lambda *a, **k: (_ for _ in ()).throw(self.http_error(503))) as opener:
             code, out = run_cli(["dokument", "HD0239"])
         self.assertEqual((code, out["fel"]["typ"]), (5, "kalla"))
-        self.assertEqual(opener.call_count, 3)
+        self.assertEqual(opener.call_count, r.RETRIES + 1)
 
     def test_404_gives_saknas(self):
         with mock.patch.object(r.urllib.request, "urlopen", side_effect=self.http_error(404)):
@@ -778,7 +821,7 @@ class ReviewFixes(unittest.TestCase):
             with self.assertRaises(r.RiksdagError) as ctx:
                 r.download_file(r.BASE + "/fil/X", self.dir, "a.bin", 1000)
         self.assertEqual(ctx.exception.typ, "kalla")
-        self.assertEqual(opener.call_count, 3)
+        self.assertEqual(opener.call_count, r.RETRIES + 1)
         self.assertEqual(os.listdir(self.tmp.name), [])
 
     def test_1_truncated_then_complete_succeeds(self):

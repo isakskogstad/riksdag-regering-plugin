@@ -64,7 +64,7 @@ I chatten laddas kommandon som skills och används när frågan passar. I Cowork
 | `utredare` | Större genomgångar som kräver många sökningar och flera dokument, med ett källbelagt underlag som resultat |
 | `faktagranskare` | Faktakoll av en hel text: varje påstående prövas mot primärkällan och bedöms |
 | `debattanalytiker` | Genomgång av vad som sagts i kammaren över tid, med ordagranna citat och källa på vart och ett |
-| `partiforskare` | Ett partis ståndpunkt i en sakfråga i ett fast format; startas en gång per parti, parallellt, för grundliga partijämförelser |
+| `partiforskare` | Ett partis ståndpunkt i en sakfråga i ett fast format; startas en gång per parti, högst fyra åt gången, för grundliga partijämförelser |
 
 Agenterna laddas i Cowork och Claude Code. I chatten görs samma arbete direkt med skillsen, och ingen funktion är beroende av en agent.
 

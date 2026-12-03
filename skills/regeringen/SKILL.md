@@ -12,7 +12,7 @@ Hämta dokument och nyheter som regeringen och Regeringskansliet har publicerat 
 
 Regeringskansliet har inget eget API. Skriptet läser därför **g0v.se**, en fristående och ideellt driven spegling av regeringen.se som normalt uppdateras en gång per dygn men ibland släpar flera dygn. Det får tre följder:
 
-- De senaste dygnens publiceringar kan saknas. `senast_uppdaterad` i svaren från `nytt` och `referens` visar när speglingen senast uppdaterades, och `spegling_varning` finns med när den släpar två dygn eller mer. Finns varningen: säg i svaret vilken tid datat täcker, och tolka inte noll träffar som att inget har publicerats.
+- De senaste dygnens publiceringar kan saknas. `senast_uppdaterad` i svaren från `nytt` och `referens` visar när speglingen senast uppdaterades. `spegling_varning` finns med i svaren från `sok`, `nytt`, `statistik`, `arenden`, `remisser` och `referens` när den släpar två dygn eller mer. Finns varningen: säg i svaret vilken tid datat täcker, och tolka inte noll träffar som att inget har publicerats.
 - Tjänsten är liten. Var sparsam: begränsa `--typer` till det frågan gäller och upprepa inte samma sökning i onödan.
 - Listorna per dokumenttyp är stora. Skriptet sparar en bantad kopia i systemets temporärkatalog. Den används i sex timmar och ligger kvar tills den skrivs över eller töms med `cache --rensa`. Den första sökningen i en typ tar därför några sekunder längre än de följande. Förloppet skrivs på stderr.
 
@@ -52,7 +52,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --sok "elpris" --typer p
 - Sökningen är **ordagrann**: alla sökord måste finnas i titel, beteckning eller sammanfattning. Pröva flera böjningsformer (`elpris`, `elpriser`, `elpriserna`) vid få träffar. Sökningen görs inte i dokumentens fulltext.
 - En exakt beteckning ger träff oavsett hur den skrivs: `--sok "prop. 2025/26:1"`, `--sok "SOU 2025:113"`, `--sok "dir. 2025:62"`. Exakta träffar kommer först, men en kort beteckning matchar också längre nummer som börjar likadant.
 - `--departement` matchar hela eller en del av namnet (`finans`, `Utbildningsdepartementet`).
-- `--statsrad` matchar på **personnamn** (`Svantesson`, `Gunnar Strömmer`). Titlar som ”finansministern” finns inte i datat, och `referens` listar bara namn. Avgör aldrig ur minnet vem som har en post. Kör `sok --typer pressmeddelanden --departement <departement> --antal 10`, läs `avsandare` och rubrikerna, och bekräfta titeln i ett pressmeddelandes text om det behövs. Säg vilket namn som användes.
+- `--statsrad` matchar på **personnamn** (`Svantesson`, `Gunnar Strömmer`). Titlar som ”finansministern” finns inte i datat, och `referens` listar bara namn: `avsandare_senaste_90_dagarna` visar vilka som publicerar nu, med datum för senaste pressmeddelande, och `statsrad_och_avsandare` alla genom åren. Avgör aldrig ur minnet vem som har en post. Kör `sok --typer pressmeddelanden --departement <departement> --antal 10`, läs `avsandare` och rubrikerna, och bekräfta titeln i ett pressmeddelandes text om det behövs. Säg vilket namn som användes.
 - `--amne` matchar regeringen.se:s egna ämnesord (`jordbruk`, `skola`, `energi`). `referens --amnen` listar dem. Ämnesord sätts av webbplatsen och täcker inte allt, så komplettera med `--sok` när fullständighet är viktig.
 - `--webbtv` begränsar till sidor med webbsändning, främst pressträffar. Träffarna har då `webbtv: true`. Själva sändningen ses på sidan på regeringen.se.
 - Träffar i titeln kommer först, därefter nyast först. Bläddra med `--offset` (se `nasta_offset` i svaret).
@@ -74,7 +74,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" dokument "https://www.regeri
 
 `dokument` tar `url` från en sökträff. Bara adresser på regeringen.se (eller samma sida på g0v.se) godtas. Långa sidor levereras i fönster om 8 000 tecken: finns `next_offset` i svaret, kör igen med `--offset <next_offset>`.
 
-Svaret har två textdelar som hör ihop. `ingress` är sidans inledning och `text` är brödtexten. Speglingens brödtext saknar ingressen, så läs och återge alltid båda. För reseavrådan och en del korta sidor finns hela innehållet i `ingress`. `genvagar` är sidans länkar till relaterade sidor, filer och externa webbplatser, och `bilagor` är de bifogade filerna.
+Svaret har två textdelar som hör ihop. `ingress` är sidans inledning och `text` är brödtexten. Speglingens brödtext saknar oftast ingressen, så läs alltid båda. Står samma stycke också först i `text`, återge det en gång. För reseavrådan och en del korta sidor finns hela innehållet i `ingress`. `genvagar` är sidans länkar till relaterade sidor, filer och externa webbplatser, och `bilagor` är de bifogade filerna.
 
 Pressmeddelanden, tal och artiklar finns i sin helhet i `ingress` och `text`. För propositioner, SOU, Ds, direktiv och uppdrag innehåller sidan bara en kort beskrivning, och själva dokumentet ligger som PDF under `bilagor`. Då finns tre vägar:
 

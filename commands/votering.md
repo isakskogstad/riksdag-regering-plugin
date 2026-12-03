@@ -10,7 +10,7 @@ Ladda först skillen `riksdagen`. Kommandona nedan är underkommandon till skill
 1. Utgå från det användaren skrev efter kommandot.
    - En beteckning (till exempel 2025/26:FiU1): sök betänkandet med `sok-dokument --doktyp bet --rm … --beteckning …`.
    - En sakfråga: sök betänkanden med `sok-dokument --sok … --doktyp bet`, visa de mest relevanta och låt användaren välja om det inte är uppenbart.
-2. Hämta betänkandet med `dokument DOK_ID --utan-text`. `utskottsforslag` har för varje punkt utskottets förslag, `reservation_partier`, `rostning` (röster per parti), `rostning_totalt` och `rostning_avser`. `reservationer` visar vilket parti som står bakom vilken reservation.
+2. Hämta betänkandet med `dokument DOK_ID --utan-text --utan-debatt`. Utan debattdelen blir svaret kort nog att läsa direkt. `utskottsforslag` har för varje punkt utskottets förslag, `reservation_partier`, `rostning` (röster per parti), `rostning_totalt` och `rostning_avser`. `reservationer` visar vilket parti som står bakom vilken reservation.
 3. Redovisa de punkter där kammaren röstade. Är punkterna många: redovisa de som rör frågan och ange hur många som finns. Använd `votering VOTERING_ID --ledamoter` bara när enskilda ledamöters röster efterfrågas.
 4. Presentera för varje votering:
    - **Vad den gällde** – förslagspunktens rubrik och vad utskottet föreslog.

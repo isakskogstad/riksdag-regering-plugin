@@ -11,6 +11,6 @@ Ladda först skillen `bevakning`. Kommandona nedan är underkommandon till skill
 2. Perioden är de senaste sju dagarna. Ange datumen i rapporten.
 3. Hämta nytt från regeringen och riksdagen för området, och riksdagens kalender för de kommande sju dagarna.
 4. Läs fulltext för de två eller tre viktigaste dokumenten, så att sammanfattningen bygger på innehållet och inte bara på rubrikerna.
-5. Utgå från skillens mall `assets/veckorapport-mall.md`. Skriv rapporten med rubrikerna **Veckan i korthet**, **Regeringen**, **Riksdagen**, **Beslut och voteringar** och **Nästa vecka**. Varje uppgift ska ha länk till riksdagen.se eller regeringen.se.
+5. Utgå från skillens mall `assets/veckorapport-mall.md`. Skriv rapporten med rubrikerna **Veckan i korthet**, **Regeringen**, **Riksdagen**, **Beslut och voteringar** och **Nästa vecka**. Varje dokument ska ha länk till riksdagen.se eller regeringen.se. Kalenderposter saknar länk i datat och skrivs utan: hitta aldrig på en adress. Det som infaller i dag eller i morgon skrivs med datum, inte som ”nästa vecka”.
 6. Avsluta med vad rapporten inte täcker och när speglingen av regeringen.se senast uppdaterades.
 7. Erbjud att spara rapporten som fil och att spara urvalet som en bevakning.

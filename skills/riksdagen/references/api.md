@@ -51,11 +51,11 @@ Värden som tar flera koder (`--doktyp`, `--rm`, `--parti`, `--organ`, `--aktivi
 
 **`dagordning`:** `datum`, `typ`, `antal_punkter` och `grupper[]` med `tid`, `rubrik`, `uppskattad_talartid_totalt` och `punkter[]` (`dok_id`, `beteckning`, `titel`, `organ`, `antal_reservationer`, `antal_motioner`, `uppskattad_talartid`, `behandlade_dokument[]`).
 
-**`ledamot`** har `kontakt` (tjänste-e-post och i förekommande fall telefon och titlar) utöver `biografi` och `uppdrag`.
+**`ledamot`** har `kontakt` (tjänste-e-post och i förekommande fall telefon och titlar) utöver `biografi` och `uppdrag`. Med `--bild` tillkommer `bild_fil` (sökvägen, som i `sok-ledamoter --bilder`) och `bild` (`typ`, `byte`, `kalla`). Historiska ledamöter har id i UUID-form.
 
-**`votering`:** `votering_id`, `titel`, `behandlat_dok_id`, `rm`, `beteckning`, `punkt`, `avser`, `datum`, `utfall`, `totalt` och `per_parti[]` med `ja`, `nej`, `avstar`, `franvarande`. Med `--ledamoter` även `ledamoter[]`.
+**`votering`:** `votering_id`, `titel`, `behandlat_dok_id`, `rm`, `beteckning`, `punkt`, `avser`, `datum`, `utfall`, `totalt` och `per_parti[]` med `ja`, `nej`, `avstar`, `franvarande`. Med `--ledamoter` även `ledamoter[]`. Omröstningar utan betänkande, som den om talmannens förslag till statsminister, har beteckningar av typen `1015-1` och läses på samma sätt.
 
-**`utskott`:** `utskott`, `rm`, `ledamoter[]` (med `roll`), `betankanden`, `kommande`, `senaste_dokument`, `notering`. En del som inte gick att hämta får ett eget `fel` i stället för att hela svaret faller.
+**`utskott`:** `utskott`, `rm`, `ledamoter[]` (med `roll`), `betankanden`, `kommande`, `senaste_dokument`, `notering`. `ledamoter` och `kommande` är alltid dagens, också med ett äldre `--rm` (`rm_notering`). En del som inte gick att hämta får ett eget `fel` i stället för att hela svaret faller.
 
 **`nytt`:** `sedan`, `tom`, `traffar`, `per_doktyp`, `dokument[]`, `kommande[]`, `nasta_sida`.
 
@@ -65,12 +65,13 @@ Värden som tar flera koder (`--doktyp`, `--rm`, `--parti`, `--organ`, `--aktivi
 
 ## API:ets egenheter
 
+- **Tillfälliga anslutningsfel.** Riksdagens server nekar anslutningar i några sekunder när många anrop kommer samtidigt. Skriptet försöker fem gånger under ungefär åtta sekunder innan det svarar `natverk`. Kör anropen ett i taget.
 - **Kalenderår som riksmöte.** `sou`, `ds`, `dir`, `sfs`, `rir`, `komm` och `vpnbeslut` ger noll träffar med ett riksmöte som `2025/26`. Ange året.
 - **Debattdata ligger i söklistan.** Talare och talartider hämtas med ett extra anrop i `dokument`. `--utan-debatt` hoppar över det.
 - **Ljud och video** ligger på en annan värd än API:et och hämtas inte. Svaren ger `video_id` och ljudlänk när sådana finns.
-- **`dagordning --typ interpellationsdebatt`** har inte kunnat prövas mot verkliga data och kan ge tomt svar.
+- **`dagordning --typ interpellationsdebatt`** listar dagens interpellationer med `dok_id`, beteckning och titel, utan talartider.
 - **Vissa datamängder finns bara som dataset:** ledamöternas samlade aktivitet (Sagtochgjort), EU-förslag (kom) och riksdagens diarium. Se `dataset`.
-- **Okända koder ger noll träffar, inte fel.** Det gäller dokumenttyper, utskott och kalenderns organ. Utskottsfiltret skiljer dessutom på stora och små bokstäver. Kontrollera stavningen mot `referens` innan ett tomt svar tolkas som att inget finns.
+- **Okända koder ger noll träffar, inte fel.** Det gäller dokumenttyper, utskott och kalenderns organ. Utskottsfiltret skiljer dessutom på stora och små bokstäver. Skriptet lägger `okand_kod` i svaret när en kod inte finns i dess egen lista. Kontrollera stavningen mot `referens` innan ett tomt svar tolkas som att inget finns.
 - **Utskottsfiltret** fungerar för betänkanden, motioner (det utskott motionen hänvisats till) och yttranden. Propositioner, interpellationer och frågor ger noll träffar med `--utskott`.
 - **Kalendern** bortser från datumparametrar i API:et, så skriptet filtrerar datumen själv. Den innehåller planerade händelser och ungefär en månad bakåt.
 - **`sok-voteringar --gruppering`** summerar enskilda röster över allt som matchar filtret. En förslagspunkt kan ha flera voteringar (förberedande och huvudvotering), och då blandas de. Använd `votering` med ett `votering_id` för en enskild votering.
@@ -90,6 +91,6 @@ Datasetkatalogen har drygt 1 400 zip-filer. Samma data finns oftast i flera form
 ## Nedladdning
 
 - Bara adresser på `https://data.riksdagen.se/` hämtas. En omdirigering till en annan värd avbryts med fel.
-- Filnamn byggs av beteckning, `dok_id` och titel, utan mellanslag och specialtecken.
+- Filnamn byggs av beteckning, `dok_id` och titel, utan mellanslag och specialtecken. Långa titlar kortas vid ett ordslut.
 - En fil som redan finns med samma storlek hämtas inte igen (`fanns_redan`).
 - `--max-mb` gäller per fil. Stora betänkanden och budgetpropositionens bilagor kan vara tiotals megabyte.

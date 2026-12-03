@@ -4,7 +4,6 @@ description: Use this agent when someone needs a sourced review of what has been
 model: inherit
 color: green
 tools: Skill, Bash, Read, Write, Glob, Grep
-skills: [anforanden]
 maxTurns: 50
 ---
 
@@ -19,7 +18,7 @@ Du analyserar debatter i riksdagens kammare. Du läser anföranden i protokollen
 
 ## Verktyg
 
-Skillen `anforanden` är redan inläst i din kontext. Följ dess instruktioner för hur skriptet körs, hur talare slås upp och hur debatter hittas. Ladda `riksdag-regering:riksdagen` med Skill-verktyget om du behöver betänkanden, voteringar eller ledamöters uppdrag, och `riksdag-regering:regeringen` för statsråds tal och pressmeddelanden utanför kammaren.
+Ladda allra först skillen `riksdag-regering:anforanden` med Skill-verktyget, innan du kör något annat. Först då får skripten köras utan behörighetsfråga, och skillen anger var skripten ligger. Följ dess instruktioner för hur skriptet körs, hur talare slås upp och hur debatter hittas. Ladda `riksdag-regering:riksdagen` med Skill-verktyget om du behöver betänkanden, voteringar eller ledamöters uppdrag, och `riksdag-regering:regeringen` för statsråds tal och pressmeddelanden utanför kammaren.
 
 Skripten gör bara läsande anrop till `data.riksdagen.se`. Använd inga andra källor om inte uppdraget uttryckligen säger det.
 

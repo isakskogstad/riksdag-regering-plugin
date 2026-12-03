@@ -147,7 +147,9 @@ class TextHelpers(unittest.TestCase):
         self.assertEqual(collected, text)
 
     def test_slice_text_edges(self):
-        self.assertEqual(rg.slice_text("abc", 99, 10), {"text": "", "total_chars": 3, "offset": 3})
+        past_end = rg.slice_text("abc", 99, 10)
+        self.assertEqual((past_end["text"], past_end["offset"]), ("", 3))
+        self.assertIn("efter textens slut", past_end["notering"])
         self.assertEqual(rg.slice_text("abc", -5, 10)["text"], "abc")
 
     def test_html_and_entities(self):
@@ -771,6 +773,33 @@ class Nytt(BaseCase):
         rg.stockholm_date = lambda now_utc=None: "2026-12-02"
         self.assertNotIn("spegling_varning", rg.regering_nytt({"typer": ["pressmeddelanden"]}))
 
+    def test_search_and_statistics_also_warn_when_the_mirror_lags(self):
+        args = rg.build_parser().parse_args(["sok", "--typer", "pressmeddelanden"])
+        self.assertIn("2 dygn sedan", rg.run_command(args)["spegling_varning"])
+        args = rg.build_parser().parse_args(["statistik", "--typer", "pressmeddelanden", "--gruppering", "typ"])
+        self.assertIn("spegling_varning", rg.run_command(args))
+        rg.stockholm_date = lambda now_utc=None: "2026-12-02"
+        args = rg.build_parser().parse_args(["sok", "--typer", "pressmeddelanden"])
+        self.assertNotIn("spegling_varning", rg.run_command(args))
+
+    def test_dates_that_do_not_exist_are_input_errors(self):
+        for bad in ("2026-13-45", "2026-02-30"):
+            with self.assertRaises(rg.InputError):
+                rg._check_date(bad, "--from")
+        self.assertEqual(rg._check_date("2024-02-29", "--from"), "2024-02-29")
+
+    def test_empty_answers_and_input_errors_explain_themselves(self):
+        parse = rg.build_parser().parse_args
+        result = rg.run_command(parse(["sok", "--typer", "pressmeddelanden", "--statsrad", "Nobody"]))
+        self.assertEqual(result["traffar"], 0)
+        self.assertIn("personnamn", result["notering"])
+        with self.assertRaises(rg.InputError) as ctx:
+            rg.run_command(parse(["sok", "--typer", "pressmeddelanden", "--from", "2026-12-01", "--tom", "2026-01-01"]))
+        self.assertIn("senare än", ctx.exception.meddelande)
+        self.assertIn("atgard", rg.InputError("x").as_json()["fel"])
+        recent = rg.regering_referens()["avsandare_senaste_90_dagarna"]
+        self.assertTrue(all(set(row) == {"namn", "senaste_pressmeddelande"} for row in recent))
+
     def test_sedan_and_dagar(self):
         self.assertEqual(rg.regering_nytt({"typer": ["pressmeddelanden"], "sedan": "2026-10-01"})["traffar"], 3)
         self.assertEqual(rg.regering_nytt({"typer": ["pressmeddelanden"], "dagar": 1})["sedan"], "2026-12-02")
@@ -928,7 +957,7 @@ class Downloads(DownloadHarness):
         self.assertEqual(os.listdir(self.out), ["a.pdf"])
         with open(os.path.join(self.out, "a.pdf"), "rb") as handle:
             self.assertEqual(handle.read(), self.PDF)
-        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.2.1")])
+        self.assertEqual(self.calls, [(self.URL, "GET", "riksdag-regering-plugin/0.2.2")])
 
     def test_existing_file_with_identical_size_is_skipped(self):
         rg.download_file(self.URL, self.out, "a.pdf", 10 ** 6)
@@ -1019,9 +1048,9 @@ class Downloads(DownloadHarness):
 
     def test_hamta_page_not_in_any_list(self):
         self.use({"api/codes.json": CODES, "rattsliga-dokument/kommittedirektiv.json": [], "/x/y.md": None})
-        manifest = rg.hamta_dokument("/rattsliga-dokument/kommittedirektiv/2026/11/ny", self.out)
-        self.assertEqual(manifest["filer"], [])
-        self.assertEqual(len(manifest["hoppade_over"]), 2)
+        # Neither the list nor the page exists: the same "saknas" as dokument and kedja give, not an empty manifest.
+        with self.assertRaises(rg.NotFoundError):
+            rg.hamta_dokument("/rattsliga-dokument/kommittedirektiv/2026/11/ny", self.out)
 
     def test_parse_vad(self):
         self.assertEqual(rg.parse_vad(None), ["bilagor", "text"])

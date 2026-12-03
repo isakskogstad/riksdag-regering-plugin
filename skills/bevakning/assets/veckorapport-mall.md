@@ -26,7 +26,7 @@ Period: <ÅÅÅÅ-MM-DD> – <ÅÅÅÅ-MM-DD>. Källor: regeringen.se via g0v.se
 
 ## Nästa vecka
 
-- <ÅÅÅÅ-MM-DD kl.> · <debatt, votering, utskottsmöte eller sista svarsdag> · <ärende>
+- <ÅÅÅÅ-MM-DD kl.> · <debatt, votering, utskottsmöte eller sista svarsdag> · <ärende> (kalenderposter saknar länk)
 
 ## Inte med
 

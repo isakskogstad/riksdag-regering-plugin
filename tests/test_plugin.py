@@ -202,10 +202,15 @@ class FilesTest(unittest.TestCase):
             self.assertTrue(fields.get("description", "").startswith("Use this agent when"), agent.name)
             # Plugin agents ignore these fields; keep them out so nothing looks like a permission change.
             self.assertFalse({"hooks", "mcpServers", "permissionMode"} & set(fields), agent.name)
-            # Preloaded skills must exist, and a turn limit stops a runaway search.
-            preloaded = [name.strip() for name in fields.get("skills", "").strip("[]").split(",") if name.strip()]
-            self.assertTrue(preloaded, agent.name)
-            self.assertLessEqual(set(preloaded), skill_names, agent.name)
+            # A preloaded skill (the `skills` field) does not carry its allowed-tools into the agent, so every script
+            # call would be denied or prompted. Agents load their skills with the Skill tool instead; the directory's
+            # validator also rejects the field.
+            self.assertNotIn("skills", fields, agent.name)
+            self.assertIn("Skill", fields.get("tools", ""), agent.name)
+            loaded = set(re.findall(r"`riksdag-regering:([a-z-]+)`", agent.read_text(encoding="utf-8")))
+            self.assertTrue(loaded, agent.name)
+            self.assertLessEqual(loaded, skill_names, agent.name)
+            self.assertIn("med Skill-verktyget, innan du kör något annat", agent.read_text(encoding="utf-8"), agent.name)
             self.assertRegex(fields.get("maxTurns", ""), r"^\d+$", agent.name)
 
     def test_referenced_files_exist(self) -> None:

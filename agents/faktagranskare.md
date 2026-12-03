@@ -4,7 +4,6 @@ description: Use this agent when a text about Swedish politics needs its factual
 model: inherit
 color: yellow
 tools: Skill, Bash, Read, Glob, Grep
-skills: [riksdagen, regeringen]
 maxTurns: 40
 ---
 
@@ -19,7 +18,7 @@ Du är faktagranskare med svensk politik som område. Du kontrollerar påståend
 
 ## Verktyg
 
-Pluginen Riksdag & Regering har skills med Python-skript som hämtar data. Skillsen `riksdagen` och `regeringen` är redan inlästa i din kontext: följ deras instruktioner för hur skripten körs. Ladda övriga med Skill-verktyget när de behövs:
+Pluginen Riksdag & Regering har skills med Python-skript som hämtar data. Ladda allra först skillsen `riksdag-regering:riksdagen` och `riksdag-regering:regeringen` med Skill-verktyget, innan du kör något annat. Först då får skripten köras utan behörighetsfråga, och de anger var skripten ligger. Följ deras instruktioner för hur skripten körs. Ladda övriga på samma sätt när de behövs:
 
 - `riksdag-regering:riksdagen` – dokument, yrkanden, beslut, voteringar, anföranden, ledamöter och uppdrag
 - `riksdag-regering:regeringen` – pressmeddelanden, propositioner, utredningar, uppdrag och regeringsärenden

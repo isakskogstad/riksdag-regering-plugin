@@ -31,12 +31,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 BASE = "https://data.riksdagen.se"  # the one and only host this script talks to
 USER_AGENT = "riksdag-regering-plugin/" + VERSION
 TIMEOUT = 25.0
 MAX_BODY = 64 * 1024 * 1024  # cap for JSON/text/catalogue responses
-RETRIES = 2
+RETRIES = 4
 EXIT_CODES = {"indata": 2, "saknas": 3, "natverk": 4, "kalla": 5}
 
 NETWORK_HINT = (
@@ -374,7 +374,7 @@ def _request(url: str, consume: Any, accept: str = "application/json") -> Any:
     last: Optional[RiksdagError] = None
     for attempt in range(RETRIES + 1):
         if attempt:
-            time.sleep(0.4 * 2 ** (attempt - 1))
+            time.sleep(0.5 * 2 ** (attempt - 1))  # 0.5, 1, 2, 4 s
         request = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": USER_AGENT})
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
@@ -667,7 +667,7 @@ def summarise_person(person: Dict[str, Any]) -> Dict[str, Any]:
         "intressent_id": person.get("intressent_id"),
         "namn": full_name(person),
         "parti": person.get("parti"),
-        "valkrets": person.get("valkrets"),
+        "valkrets": (str(person.get("valkrets") or "").splitlines() or [""])[0].strip() or None,
         "status": person.get("status"),
         "fodd_ar": person.get("fodd_ar"),
         "kon": person.get("kon"),
@@ -739,7 +739,7 @@ def search_ledamoter(q: Dict[str, Any]) -> Dict[str, Any]:
         def fetch_portrait(pair: Any) -> None:
             summary, person = pair
             try:
-                summary["bild_fil"] = portrait(person, q.get("storlek") or "max", dest)["fil"]
+                summary["bild_fil"] = str(dest / portrait(person, q.get("storlek") or "max", dest)["fil"])
             except RiksdagError as error:
                 if error.typ == "natverk":
                     raise
@@ -797,7 +797,8 @@ def get_ledamot(intressent_id: str, alla_uppdrag: bool = False, bild: Optional[D
         dest = resolve_dir(bild.get("ut"))
         entry = portrait(person, bild.get("storlek") or "max", dest)
         entry["fil"] = str(dest / entry["fil"])
-        out["bild_fil"] = entry
+        out["bild_fil"] = entry["fil"]  # same shape as in sok-ledamoter --bilder: the path as a string
+        out["bild"] = entry
     return compact(out)
 
 
@@ -851,6 +852,8 @@ def get_anforande(dok_id: str, nummer: Any) -> Dict[str, Any]:
         "parti": item.get("parti"), "intressent_id": item.get("intressent_id"), "debatt": item.get("avsnittsrubrik"),
         "aktivitet": item.get("kammaraktivitet"), "replik": item.get("replik") == "Y",
         "behandlat_dok_id": item.get("rel_dok_id"), "url": item.get("protokoll_url_www"),
+        # The protocol page on riksdagen.se does not always honour the #anf anchor; this address shows the speech itself.
+        "text_url": "%s/anforande/%s/html" % (BASE, urllib.parse.quote(key, safe="")),
         "text": html_to_text(item.get("anforandetext")),
     })
 
@@ -910,13 +913,18 @@ def get_votering(votering_id: str, inkludera_ledamoter: bool = False) -> Dict[st
     url = "%s/votering/%s/json" % (BASE, urllib.parse.quote(ident, safe=""))
     data = fetch_json(url)
     votes = as_array(dig(data, "votering", "dokvotering", "votering"))
+    doc = dig(data, "votering", "dokument") or {}
+    if not votes and doc.get("rm") and doc.get("beteckning"):
+        # Votes outside a committee report (e.g. the vote on a proposed prime minister) come back as a bare
+        # document without ballots. The ballots are still in the vote list under the same rm and beteckning.
+        lst = get_list("voteringlista/", {"rm": rm_param(doc.get("rm")), "bet": doc.get("beteckning"), "sz": 2000}, "voteringlista")
+        votes = [row for row in as_array(lst.get("votering")) if str(row.get("votering_id") or "").upper() == ident]
     if not votes:
         raise not_found(
             'Hittade ingen votering med id "%s". votering_id fås från `sok-voteringar --gruppering votering_id` eller från '
             "utskottsforslag i `dokument`." % votering_id,
             url,
         )
-    doc = dig(data, "votering", "dokument") or {}
     first = votes[0]
     totalt = {"ja": 0, "nej": 0, "avstar": 0, "franvarande": 0}
     per_parti: Dict[str, Dict[str, int]] = {}
@@ -931,14 +939,14 @@ def get_votering(votering_id: str, inkludera_ledamoter: bool = False) -> Dict[st
     out: Dict[str, Any] = {
         "votering_id": first.get("votering_id"),
         "titel": doc.get("titel"),
-        "behandlat_dok_id": first.get("dok_id"),
+        "behandlat_dok_id": first.get("dok_id") or doc.get("dok_id"),
         "rm": first.get("rm"),
         "beteckning": first.get("beteckning"),
         "punkt": first.get("punkt"),
         "punkttyp": first.get("punkttyp") or None,
         "typ": first.get("votering") or None,
         "avser": first.get("avser"),
-        "datum": date_only(first.get("datum")),
+        "datum": date_only(first.get("datum") or first.get("systemdatum") or doc.get("datum")),
         "utfall": "Ja" if totalt["ja"] > totalt["nej"] else "Nej" if totalt["nej"] > totalt["ja"] else "Lika",
         "totalt": totalt,
         "per_parti": [dict(parti=p, **per_parti[p]) for p in sorted(per_parti, key=sv_key)],
@@ -1021,7 +1029,13 @@ PAUSE = 0.3  # seconds between pages when fetching everything with --alla
 def slug(text: Any, max_len: int = 60) -> str:
     """ASCII slug: 'Statens budget 2025 – Rambeslutet' -> 'statens-budget-2025-rambeslutet'."""
     ascii_text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")[:max_len].strip("-")
+    full = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
+    if len(full) <= max_len:
+        return full
+    cut = full[:max_len]
+    if full[max_len] != "-" and cut.rfind("-") >= max_len * 0.6:
+        cut = cut[: cut.rfind("-")]  # end on a whole word rather than in the middle of one
+    return cut.strip("-")
 
 
 def safe_filename(parts: List[str], ext: str, max_len: int = 120) -> str:
@@ -1084,6 +1098,8 @@ def check_download_url(url: str) -> str:
         url = "https:" + url
     if not url.startswith(BASE + "/"):
         raise input_error("Bara https-adresser på data.riksdagen.se kan hämtas (fick %r)." % url[:200])
+    if "/../" in url or url.endswith("/..") or "\\" in url:
+        raise input_error("Adressen får inte innehålla .. eller omvända snedstreck (fick %r)." % url[:200])
     return url
 
 
@@ -1524,6 +1540,8 @@ def export_result(kommando: str, result: Dict[str, Any], spara: str) -> Dict[str
     summary: Dict[str, Any] = {"sparad": str(path), "format": path.suffix.lower()[1:], "bytes": len(payload)}
     if rows is not None:
         summary.update({"rader": len(rows), "kolumner": columns, "forhandsvisning": rows[:3]})
+        if not rows:
+            summary["notering"] = "Inga rader matchade, så filen innehåller ingen data."
     for key, value in result.items():
         if not isinstance(value, list) and key not in summary:
             summary[key] = value
@@ -1628,9 +1646,10 @@ def utskott(kod: str, rm: Optional[str], antal: int) -> Dict[str, Any]:
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(guarded, fn) for fn in (lambda: committee_members(info["kod"]), reports, upcoming, others)]
         members, bet, kommande, senaste = [f.result() for f in futures]
-    return {
+    out = {
         "utskott": {"kod": info["kod"], "namn": info["namn"]},
         "rm": period,
+        "rm_notering": "rm gäller betankanden och senaste_dokument. ledamoter och kommande är alltid dagens, inte riksmötets.",
         "ledamoter": members,
         "betankanden": bet,
         "kommande": kommande,
@@ -1638,6 +1657,9 @@ def utskott(kod: str, rm: Optional[str], antal: int) -> Dict[str, Any]:
         "notering": "Motioner och yttranden kan filtreras på utskottet de hänvisats till. Propositioner, interpellationer och frågor "
                     "saknar utskott i API:et och ingår därför inte i senaste_dokument.",
     }
+    if period == riksmote_for():
+        del out["rm_notering"]
+    return out
 
 
 def nytt(q: Dict[str, Any]) -> Dict[str, Any]:
@@ -1845,6 +1867,10 @@ def parse_grupper(text: str) -> List[List[str]]:
             if p not in PARTIER:
                 raise input_error("--grupper: okänt parti %r. Använd S, M, SD, C, V, KD, L, MP." % p)
         groups.append(parties)
+    flat = [p for group in groups for p in group]
+    doubles = sorted({p for p in flat if flat.count(p) > 1})
+    if doubles:
+        raise input_error("--grupper: %s står i mer än en grupp. Varje parti får bara stå i en grupp." % ", ".join(doubles))
     if not 1 <= len(groups) <= 8:
         raise input_error('--grupper ska ha 1–8 grupper åtskilda av ; med partier åtskilda av komma, t.ex. "S,V,MP;M,KD,L,SD".')
     return groups
@@ -2201,7 +2227,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--webbtv", action="store_true", help="Bara dokument med webb-tv/debatt. Raderna får debatt{debattsekunder, antal_anforanden, talare, ljud}. Ljud är bara en länk, inget hämtas.")
     p.add_argument("--uppdaterad-sedan", type=v_datum, metavar="ÅÅÅÅ-MM-DD", help="Dokument som skapats eller ändrats (systemdatum) från och med datumet. Skiljer sig från --from som gäller dokumentets eget datum.")
     p.add_argument("--facetter", action="store_true", help="Lägg till facetter: antal träffar per dokumenttyp och avdelning (utöver listan).")
-    p.add_argument("--intressent-id", type=v_str(20), help="Ledamotens id (från `sok-ledamoter`) för dokument som ledamoten står bakom.")
+    p.add_argument("--intressent-id", type=v_str(40), help="Ledamotens id (från `sok-ledamoter`) för dokument som ledamoten står bakom.")
     p.add_argument("--from", dest="from_", type=v_datum, metavar="ÅÅÅÅ-MM-DD", help="Tidigaste datum.")
     p.add_argument("--tom", type=v_datum, metavar="ÅÅÅÅ-MM-DD", help="Senaste datum.")
     p.add_argument("--sortering", choices=["relevans", "datum", "systemdatum", "beslutsdag", "debattdag", "publiceringsdatum", "beteckning"],
@@ -2263,9 +2289,9 @@ def build_parser() -> argparse.ArgumentParser:
              "Hämta en ledamots profil: parti, valkrets, status, biografi (utbildning, anställningar, tidigare uppdrag) och uppdrag i riksdag, "
              "utskott och regering. Visar pågående uppdrag som standard.",
              "Exempel:\n  ledamot 0218878014918\n  ledamot 0218878014918 --alla-uppdrag")
-    p.add_argument("intressent_id", type=v_str(20, 5), metavar="INTRESSENT_ID", help='Ledamotens id från `sok-ledamoter`, t.ex. "0218878014918".')
+    p.add_argument("intressent_id", type=v_str(40, 5), metavar="INTRESSENT_ID", help='Ledamotens id från `sok-ledamoter`, t.ex. "0218878014918".')
     p.add_argument("--alla-uppdrag", action="store_true", help="Ta med avslutade uppdrag. Standard: bara pågående.")
-    p.add_argument("--bild", action="store_true", help="Ladda ner ledamotens porträtt och lägg till bild_fil i svaret.")
+    p.add_argument("--bild", action="store_true", help="Ladda ner ledamotens porträtt. Svaret får bild_fil (sökvägen) och bild (typ, storlek, källa).")
     p.add_argument("--storlek", choices=["80", "192", "max"], default="max", help="Porträttstorlek med --bild. Standard max.")
     add_ut(p)
     p.set_defaults(run=lambda a: get_ledamot(a.intressent_id, a.alla_uppdrag, {"storlek": a.storlek, "ut": a.ut} if a.bild else None))
@@ -2278,7 +2304,7 @@ def build_parser() -> argparse.ArgumentParser:
              "Exempel:\n  sok-anforanden --rm 2025/26 --parti MP --exkludera-repliker --antal 10\n  sok-anforanden --intressent-id 0218878014918")
     p.add_argument("--rm", type=v_riksmote, help="Riksmöte, t.ex. 2025/26.")
     p.add_argument("--parti", type=v_parti, help="Partibeteckning: S, M, SD, C, V, KD, L eller MP.")
-    p.add_argument("--intressent-id", type=v_str(20), help="Talarens id från `sok-ledamoter`.")
+    p.add_argument("--intressent-id", type=v_str(40), help="Talarens id från `sok-ledamoter`.")
     p.add_argument("--exkludera-repliker", action="store_true", help="Visa bara huvudanföranden, inte repliker. Standard: båda.")
     p.add_argument("--bara-repliker", action="store_true", help="Visa bara repliker.")
     p.add_argument("--efter", type=v_datum, metavar="ÅÅÅÅ-MM-DD", help="Bara anföranden hållna efter (inte på) det här datumet.")
@@ -2313,7 +2339,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--punkt", type=v_str(5), help='Förslagspunkt i betänkandet, t.ex. "1".')
     p.add_argument("--parti", type=v_parti, help="Partibeteckning: S, M, SD, C, V, KD, L eller MP.")
     p.add_argument("--valkrets", type=v_str(60), help='Valkrets, t.ex. "Stockholms kommun".')
-    p.add_argument("--intressent-id", type=v_str(20), help="Ledamotens id från `sok-ledamoter`.")
+    p.add_argument("--intressent-id", type=v_str(40), help="Ledamotens id från `sok-ledamoter`.")
     p.add_argument("--rost", choices=["Ja", "Nej", "Avstår", "Frånvarande"], help="Visa bara röster av den här typen.")
     p.add_argument("--gruppering", choices=["votering_id", "parti", "valkrets", "namn", "iid", "bet", "rm"],
                    help="Summera rösterna per votering, parti, valkrets, ledamot (namn eller iid = intressent_id), betänkande (bet) eller riksmöte.")
@@ -2443,7 +2469,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--doktyp", action="append", metavar="TYP", help="Dokumenttyper, kommaseparerade eller upprepade. Standard: prop,bet,mot,ip,fr,frs,rskr,prot.")
     p.add_argument("--utskott", type=v_str(10), help="Utskott, t.ex. MJU (gäller bara dokument som har utskott: bet, mot, yttr).")
     p.add_argument("--parti", type=v_parti, help="Partibeteckning: S, M, SD, C, V, KD, L eller MP.")
-    p.add_argument("--intressent-id", type=v_str(20), help="Ledamotens id från `sok-ledamoter`.")
+    p.add_argument("--intressent-id", type=v_str(40), help="Ledamotens id från `sok-ledamoter`.")
     p.add_argument("--sok", type=v_str(200), help="Fritext att filtrera på.")
     p.add_argument("--antal", type=v_int(1, 100), default=50, help="Max antal dokument, 1–100, standard 50.")
     add_alla(p)
@@ -2478,6 +2504,51 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+KNOWN_CODES = (
+    ("doktyp", "--doktyp", lambda: {k.lower() for k in DOKUMENTTYPER}),
+    ("utskott", "--utskott", lambda: {k.lower() for k in list(UTSKOTT) + list(HISTORISKA_ORGAN)}),
+    ("organ", "--organ", lambda: {k.lower() for k in KALENDER_ORGAN}),
+    ("aktivitet", "--aktivitet", lambda: {k.lower() for k in KALENDER_AKTIVITETER}),
+)
+
+
+def check_args(args: argparse.Namespace) -> Optional[str]:
+    """Reject contradictory arguments; return a note about codes the API will silently answer with nothing."""
+    start, end = getattr(args, "from_", None), getattr(args, "tom", None)
+    if start and end and start > end:
+        raise input_error("--from (%s) är senare än --tom (%s)." % (start, end), "Byt plats på datumen.")
+    for flag in ("sedan", "uppdaterad_sedan"):
+        value = getattr(args, flag, None)
+        if value and value > today():
+            raise input_error("--%s (%s) ligger i framtiden." % (flag.replace("_", "-"), value), "Ange dagens datum eller ett tidigare.")
+    if getattr(args, "exkludera_repliker", False) and getattr(args, "bara_repliker", False):
+        raise input_error("--exkludera-repliker och --bara-repliker kan inte kombineras.", "Välj en av flaggorna.")
+    sok = getattr(args, "sok", None)
+    if isinstance(sok, str) and sok.count('"') % 2:
+        args.sok = sok.replace('"', " ").strip() or None  # an unbalanced quote makes the API answer 500
+    unknown = []
+    if args.kommando != "utskott":  # utskott validates its own code
+        for attr, flag, known in KNOWN_CODES:
+            raw = getattr(args, attr, None)
+            values = raw if isinstance(raw, list) else [raw] if isinstance(raw, str) else []
+            codes = [c.strip() for v in values for c in str(v).split(",") if c.strip()]
+            bad = [c for c in codes if c.lower() not in known()]
+            if bad:
+                unknown.append("%s %s" % (flag, ", ".join(bad)))
+    if not unknown:
+        return None
+    return ("Koden finns inte i skriptets lista: %s. API:et svarar med noll träffar i stället för fel vid okända koder. "
+            "Giltiga koder listas av `referens` (och `referens --live`)." % "; ".join(unknown))
+
+
+def is_empty_answer(result: Dict[str, Any]) -> bool:
+    """True when a list answer has no hits. The local code lists are not complete, so a code is only called unknown then."""
+    if "traffar" in result:
+        return not result["traffar"]
+    lists = [value for value in result.values() if isinstance(value, list)]
+    return bool(lists) and not any(lists)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -2486,7 +2557,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         spara = getattr(args, "spara", None)
         if spara:
             check_spara(args.kommando, spara, getattr(args, "ledamoter", True))
+        code_note = check_args(args)
         result = args.run(args)
+        if code_note and isinstance(result, dict) and is_empty_answer(result):
+            result = dict(okand_kod=code_note, **result)
         emit(export_result(args.kommando, result, spara) if spara else result)
         return 0
     except RiksdagError as error:

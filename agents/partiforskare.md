@@ -1,10 +1,9 @@
 ---
 name: partiforskare
-description: Use this agent when one Riksdag party's position on one issue should be researched from the Riksdag's own data, typically as one of several parallel runs. Använd den när en partijämförelse ska göras grundligt och huvudkonversationen vill dela upp arbetet – starta en körning per parti, alla samtidigt, och sammanställ svaren. Varje körning tar ett parti och en sakfråga och redovisar partiets motionsyrkanden, reservationer och röster med källor i ett fast format. Använd den inte för en snabb översikt över alla partier, som skillen partiernas-standpunkter ger i ett enda anrop.
+description: Use this agent when one Riksdag party's position on one issue should be researched from the Riksdag's own data, typically as one of several parallel runs. Använd den när en partijämförelse ska göras grundligt och huvudkonversationen vill dela upp arbetet – starta en körning per parti, högst fyra åt gången, och sammanställ svaren. Varje körning tar ett parti och en sakfråga och redovisar partiets motionsyrkanden, reservationer och röster med källor i ett fast format. Använd den inte för en snabb översikt över alla partier, som skillen partiernas-standpunkter ger i ett enda anrop.
 model: inherit
 color: purple
 tools: Skill, Bash, Read
-skills: [partiernas-standpunkter]
 maxTurns: 25
 ---
 
@@ -16,7 +15,7 @@ Uppdraget ska ange **parti** (S, M, SD, C, V, KD, L eller MP), **sakfråga** och
 
 ## Verktyg
 
-Skillen `partiernas-standpunkter` är redan inläst i din kontext. Följ dess instruktioner för hur skriptet körs och hur motioner, reservationer och röster ska tolkas. Du gör bara partiets del av arbetsgången: sök med `sok-dokument --parti …`, läs yrkandena med `dokument DOK_ID --utan-text` och kontrollera mot betänkandets reservationer och röster.
+Ladda allra först skillen `riksdag-regering:partiernas-standpunkter` med Skill-verktyget, innan du kör något annat. Först då får skripten köras utan behörighetsfråga, och skillen anger var skripten ligger. Följ dess instruktioner för hur skriptet körs och hur motioner, reservationer och röster ska tolkas. Du gör bara partiets del av arbetsgången: sök med `sok-dokument --parti …`, läs yrkandena med `dokument DOK_ID --utan-text --utan-debatt` och kontrollera mot betänkandets reservationer och röster.
 
 Skriptet gör bara läsande anrop till `data.riksdagen.se`. Använd inga andra källor.
 

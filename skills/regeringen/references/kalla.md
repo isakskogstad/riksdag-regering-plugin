@@ -14,7 +14,7 @@ Läs den här filen när en sökning ger oväntat resultat, när täckningen ifr
 | Koder för departement, statsråd och ämnen samt senaste uppdatering | `g0v.se/api/codes.json`, `api/latest_updated.json` | alla kommandon |
 | Bilagor, oftast PDF | `www.regeringen.se/contentassets/…` | bara `hamta` |
 
-g0v.se är ett ideellt projekt från Civic Tech Sweden som normalt speglar regeringen.se en gång per dygn. Uppdateringen kan utebli i flera dygn; `nytt` och `referens` svarar då med `spegling_varning`. Sökning och filtrering görs lokalt i de nedladdade listorna. Inga sökord skickas till någon server.
+g0v.se är ett ideellt projekt från Civic Tech Sweden som normalt speglar regeringen.se en gång per dygn. Uppdateringen kan utebli i flera dygn. `sok`, `nytt`, `statistik`, `arenden`, `remisser` och `referens` svarar då med `senast_uppdaterad` och `spegling_varning`. Sökning och filtrering görs lokalt i de nedladdade listorna. Inga sökord skickas till någon server.
 
 ## Cache och svarstider
 
@@ -41,7 +41,7 @@ Listorna är stora: från under en megabyte för tal och debattartiklar till ung
 | `referens` | `--amnen` |
 | `cache` | `--rensa` |
 
-`--ingen-cache` fungerar på alla kommandon. `--alla` kräver `--spara` och kan inte kombineras med `--antal` eller `--offset`.
+`--ingen-cache` fungerar på alla kommandon. Ogiltiga datum och `--from` senare än `--tom` ger indatafel. Noll träffar med `--statsrad` eller `--departement` får en `notering` om hur namnen matchas. `--alla` kräver `--spara` och kan inte kombineras med `--antal` eller `--offset`.
 
 ## Dokumenttyper
 
@@ -59,7 +59,7 @@ Standardtyper vid sökning: `pressmeddelanden`, `propositioner`, `skrivelser`, `
 
 **`bilagor`:** `titel`, `url`, `beteckning`, `typ`, `antal_bilagor` och `bilagor[]` med `namn`, `filtyp`, `storlek_text`, `url`.
 
-**`hamta`:** `url`, `titel`, `beteckning`, `mapp`, `filer[]` (`fil`, `typ`, `byte`, `kalla`, `fanns_redan`), `hoppade_over[]` (`url`, `byte`, `anledning`) och `ej_hamtade` (`antal`, `tips`) när fler bilagor fanns än `--max-filer`.
+**`hamta`:** `url`, `titel`, `beteckning`, `mapp`, `filer[]` (`fil`, `typ`, `byte`, `kalla`, `fanns_redan`), `hoppade_over[]` (`url`, `byte`, `anledning`) och `ej_hamtade` (`antal`, `tips`) när fler bilagor fanns än `--max-filer`. `notering` finns när ingen bilaga matchade `--matcha`.
 
 **`kedja`:** `url`, `antal_kedjor`, `visar` och `kedjor[].faser[].aktorer[].steg[].dokument[]`. Dokumenten har `titel`, `beteckning` eller `diarienummer`, `datum`, `url` och vid behov `efterfragat` och `harledd`. `pagaende` ligger på fasen, inte på dokumentet.
 
@@ -69,12 +69,12 @@ Standardtyper vid sökning: `pressmeddelanden`, `propositioner`, `skrivelser`, `
 
 ## Fällor i datat
 
-- **Statsråd anges med namn, inte titel.** Avsändarna är personnamn samt ”Regeringen” och ”Regeringskansliet”. Det finns ingen kod för ”finansminister”. Listan i `referens` bygger på avsändarna i pressmeddelandena och visar därför dem som har publicerat något där.
+- **Statsråd anges med namn, inte titel.** Avsändarna är personnamn samt ”Regeringen” och ”Regeringskansliet”. Det finns ingen kod för ”finansminister”. Listan `statsrad_och_avsandare` i `referens` bygger på avsändarna i pressmeddelandena genom alla år. `avsandare_senaste_90_dagarna` visar vilka som publicerar nu, med datum för senaste pressmeddelande. En avsändare som inte längre är statsråd finns kvar i den första listan.
 - **Beteckning saknas ofta.** Pressmeddelanden, tal och debattartiklar har ingen. Lagrådsremisser har det sällan. Remisser och regeringsuppdrag har diarienummer i stället. Sök då på ord i titeln.
 - **Korta beteckningar matchar längre.** `prop. 2025/26:1` matchar även 2025/26:10–19. Den exakta träffen kommer först.
 - **Platshållardatum.** En del äldre lagrådsremisser och Ds har datum som 2000-01-01 eller 1995-01-01. Lita inte på datumordningen för äldre material i de typerna.
 - **Sammanfattningen** är sidans ingress och kan i enstaka fall höra till fel dokument. Kontrollera mot titeln och sidan innan den citeras.
-- **Brödtexten saknar ingressen.** Speglingens Markdown börjar efter ingressen. `dokument` lämnar den därför separat i `ingress`. För reseavrådan ligger nästan allt innehåll där.
+- **Ingressen ligger för sig.** Speglingens Markdown börjar oftast efter ingressen, så `dokument` lämnar den separat i `ingress`. För en del sidor, till exempel propositioner, står samma stycke också först i `text`: återge det då en gång. För reseavrådan ligger nästan allt innehåll i `ingress`.
 - **Regeringsärenden är planerade ärenden.** De kommer från föredragningslistorna och visar inte om eller hur regeringen beslutade.
 - **Remisser har många bilagor.** I genomsnitt ett fyrtiotal och som mest flera hundra, eftersom remissvaren ligger där. Använd `--matcha` och `--max-filer`.
 - **Sista svarsdag** läses ur remissidans text och saknas för enstaka remisser där datumet inte står på sidan.

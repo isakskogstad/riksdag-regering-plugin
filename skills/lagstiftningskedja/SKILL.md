@@ -49,6 +49,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" kedja "https://www.regeringe
 
 Svaret har `kedjor` → `faser` → `aktorer` → `steg` → `dokument`. Varje dokument har titel, datum, `url` och antingen `beteckning` (prop., SOU, Ds, dir.) eller `diarienummer` (remisser, lagrådsremisser och promemorior utan nummer). `pagaende` markerar en fas som inte är avslutad, `efterfragat` det dokument som slogs upp och `harledd` en koppling som speglingen har härlett och som därför bör kontrolleras. Ett dokument kan ingå i flera kedjor (`antal_kedjor`): redovisa dem var för sig.
 
+Speglingen slår ibland ihop besläktade ärenden i samma kedja, till exempel en ny lag och ett senare följdärende på samma område. Läs varje dokuments titel mot det ärende frågan gäller. Ta bara med de steg som hör dit, och säg vilka dokument i kedjan som hör till ett annat ärende. Ett diarienummer hör till det dokument det står på: flytta det inte från en remiss till den promemoria som remitterades.
+
 Saknas kedja (fel av typen `saknas`): bygg den för hand. Läs dokumentet med `dokument URL`, leta efter hänvisningar till direktiv, utredning och proposition i texten och sök upp dem med `sok`.
 
 ### 3. Komplettera med riksdagens behandling

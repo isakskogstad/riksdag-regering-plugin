@@ -61,8 +61,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --sok kärnkraft
 **Ett betänkande och hur kammaren röstade**
 
 1. `sok-dokument --doktyp bet --rm 2025/26 --beteckning FiU1` ger betänkandets `dok_id`.
-2. `dokument DOK_ID --utan-text` ger `utskottsforslag`: en rad per förslagspunkt med utskottets förslag, `reservation_partier`, `vinnare` och, när kammaren röstade, `rostning` (röster per parti), `rostning_totalt`, `rostning_avser` och `votering_id`. `reservationer` listar varje reservation med nummer, partier och punkt. `debatt` visar debattdag, talare och talartider.
-3. `votering VOTERING_ID --ledamoter` ger alla 349 ledamöters röster. Utan `--ledamoter` ger kommandot samma partisiffror som `rostning`.
+2. `dokument DOK_ID --utan-text` ger `utskottsforslag`: en rad per förslagspunkt med utskottets förslag, `reservation_partier`, `vinnare` och, när kammaren röstade, `rostning` (röster per parti), `rostning_totalt`, `rostning_avser` och `votering_id`. `reservationer` listar varje reservation med nummer, partier och punkt. `debatt` visar debattdag, talare och talartider. Gäller frågan bara rösterna: lägg till `--utan-debatt`, så blir svaret ungefär hälften så långt.
+3. `votering VOTERING_ID --ledamoter` ger alla 349 ledamöters röster. Utan `--ledamoter` ger kommandot samma partisiffror som `rostning`. Omröstningar utan betänkande, till exempel om talmannens förslag till statsminister, har beteckningar som `1015-1`. De hittas med `sok-voteringar --rm … --gruppering votering_id` och läses med `votering` på samma sätt.
 
 Alternativt listar `sok-voteringar --rm 2025/26 --beteckning FiU1 --gruppering votering_id` betänkandets alla voteringar. `blockrostning --rm 2025/26 --beteckning FiU1 --grupper "S,V,MP,C;M,KD,L,SD"` summerar rösterna per block i varje votering. Summeringar med `--gruppering` räknar ihop alla voteringar som matchar filtret. Använd `votering` för siffrorna i en enskild votering.
 
@@ -115,7 +115,7 @@ Ljud och rörlig bild laddas inte ner. `debatt` i `dokument` och i träffar frå
 - **Voteringar:** ”Ja” betyder ja till utskottets förslag i den punkten, inte ja till en motion eller till regeringens förslag. Läs `avser` och betänkandets förslagspunkt innan en röst tolkas som för eller emot en sakfråga. Frånvaro beror ofta på kvittning och säger inget om ståndpunkten.
 - **Ledamöter:** standardurvalet är de 349 som tjänstgör i kammaren nu. Statsråd är lediga från sin plats och ingår först med `--inkludera-tidigare`.
 - **Kalendern** innehåller planerade händelser och ungefär en månad bakåt. Äldre dagar i kammaren ges av `dagordning ÅÅÅÅ-MM-DD` (debatterade förslag, antal reservationer, beräknad talartid) och `dagordning DATUM --typ votering`.
-- **Tomt svar** kan bero på en okänd kod. API:et ger noll träffar i stället för fel vid okända dokumenttyper och utskottskoder. Kontrollera koden med `referens`.
+- **Tomt svar** kan bero på en okänd kod. API:et ger noll träffar i stället för fel vid okända dokumenttyper och utskottskoder. Skriptet lägger då `okand_kod` i svaret. Kontrollera koden med `referens`.
 
 Fler detaljer om koder, fält och API:ets egenheter finns i `references/api.md`.
 

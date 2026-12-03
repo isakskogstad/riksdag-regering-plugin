@@ -1,6 +1,6 @@
 ---
 name: samla-underlag
-description: Samlar, laddar ner och ordnar underlag från riksdagen och regeringen som filer – PDF-bilagor, dokumenttexter, ledamotsporträtt, öppna dataset och träfflistor som CSV eller JSON – i en mapp med innehållsförteckning. Används när användaren vill ”ladda ner”, ”spara som fil”, ”exportera till Excel”, ”få som CSV”, ”samla allt om …”, ”ta fram alla betänkanden från miljö- och jordbruksutskottet som en Excel-lista”, ”hämta propositionen med bilagor som pdf”, ”bygga en dokumentmapp” eller behöver hela texter och filer i stället för sammanfattningar. Gäller även förfrågningar på engelska om to download, export or collect Swedish parliament and government documents.
+description: Samlar, laddar ner och ordnar underlag från riksdagen och regeringen som filer – PDF-bilagor, dokumenttexter, ledamotsporträtt, öppna dataset och träfflistor som CSV eller JSON – i en mapp med innehållsförteckning. Används när användaren vill ”ladda ner”, ”spara som fil”, ”exportera till Excel”, ”få som CSV”, ”samla allt om …”, ”ta fram alla betänkanden från miljö- och jordbruksutskottet som en Excel-lista”, ”hämta propositionen med bilagor som pdf”, ”bygga en dokumentmapp”, ”skriv ett PM eller en briefing om … som fil” eller behöver hela texter och filer i stället för sammanfattningar. Gäller även förfrågningar på engelska om to download, export or collect Swedish parliament and government documents.
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" *)
 ---
 
@@ -9,6 +9,8 @@ allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" *) Bash(p
 Bygg en ordnad mapp med underlag från riksdagen och regeringen: listor som går att sortera och filtrera, dokumenten som filer och en innehållsförteckning som visar vad som finns och varifrån det kommer.
 
 Gäller begäran en enda fil eller en enda lista: hämta den direkt (steg 3 eller 4), hoppa över mappstrukturen och innehållsförteckningen, och säg var filen ligger.
+
+Gäller begäran ett PM, en briefing eller ett beslutsunderlag: läs `assets/pm-mall.md` och `assets/kallformat.md` i den här skillens mapp innan du börjar skriva. Använd mallens rubriker i mallens ordning, och fyll bara i det som har belägg i det hämtade materialet.
 
 ## Skript
 
@@ -59,7 +61,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" sok-dokument --utskott MJU --
 python3 "${CLAUDE_SKILL_DIR}/scripts/regeringen.py" sok --amne jordbruk --typer propositioner,sou,ds,kommittedirektiv --from 2025-01-01 --alla --spara <mapp>/listor/regeringen-jordbruk.csv
 ```
 
-CSV-filerna öppnas direkt i Excel och andra kalkylprogram. Använd `.json` som filändelse när datat ska bearbetas vidare.
+CSV-filerna öppnas direkt i Excel och andra kalkylprogram. Använd `.json` som filändelse när datat ska bearbetas vidare. Behöver du själv veta vad listan innehåller, till exempel vilket dokument som är senast: kör samma sökning utan `--spara` med `--sortering datum --antal 5` i stället för att tolka filen med egen kod.
 
 Berätta sedan hur många dokument listorna innehåller. **Fråga innan nedladdningen** om det rör sig om fler än ungefär 25 dokument. Föreslå då en snävare avgränsning eller enbart listor.
 

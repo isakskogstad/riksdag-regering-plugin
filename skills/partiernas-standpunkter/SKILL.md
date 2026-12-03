@@ -37,17 +37,17 @@ Väg träffarna efter `subtyp`:
 - **Partimotion** och **kommittémotion** uttrycker partiets linje.
 - **Enskild motion** och **flerpartimotion** uttrycker undertecknarnas uppfattning. Redovisa dem som enskilda ledamöters förslag, inte som partiets ståndpunkt.
 
-Ska jämförelsen göras grundligt och finns agenter tillgängliga: starta agenten `partiforskare` en gång per parti, alla samtidigt, med parti, sakfråga och riksmöte i uppdraget. Varje körning gör steg 3–5 för sitt parti och svarar i samma format, så att svaren kan ställas samman i tabellen i steg 6. Gör annars stegen här.
+Ska jämförelsen göras grundligt och finns agenter tillgängliga: starta agenten `partiforskare` en gång per parti, högst fyra åt gången, med parti, sakfråga och riksmöte i uppdraget. Riksdagens API nekar anslutningar när för många anrop görs samtidigt. Varje körning gör steg 3–5 för sitt parti och svarar i samma format, så att svaren kan ställas samman i tabellen i steg 6. Gör annars stegen här.
 
 ### 3. Läs yrkandena
 
 Hämta de två–tre mest relevanta motionerna per parti:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" dokument DOK_ID --utan-text
+python3 "${CLAUDE_SKILL_DIR}/scripts/riksdagen.py" dokument DOK_ID --utan-text --utan-debatt
 ```
 
-`forslag` innehåller yrkandena ett och ett, med utskottets förslag och kammarens beslut. Det är yrkandena som visar vad partiet vill. Titeln räcker inte, och en motion på många sidor rymmer ofta bara ett par yrkanden om den aktuella frågan. Läs motiveringen (utan `--utan-text`) bara när yrkandet behöver förklaras.
+`--utan-debatt` hoppar över talarlistan, som inte behövs här och gör svaret om ett betänkande mycket långt. `forslag` innehåller yrkandena ett och ett, med utskottets förslag och kammarens beslut. Det är yrkandena som visar vad partiet vill. Titeln räcker inte, och en motion på många sidor rymmer ofta bara ett par yrkanden om den aktuella frågan. Läs motiveringen (utan `--utan-text`) bara när yrkandet behöver förklaras.
 
 ### 4. Hämta regeringens linje
 
@@ -64,7 +64,7 @@ Ange vilka partier som bildar regering bara om det framgår av hämtade data ell
 Motioner visar vad partier föreslår. Reservationer och röster visar vad de står fast vid.
 
 1. Hitta betänkandet som behandlade frågan: `sok-dokument --sok "kärnkraft" --doktyp bet --rm 2025/26`, eller följ `behandlas_i` i motionens `forslag`.
-2. `dokument DOK_ID --utan-text` på betänkandet ger `utskottsforslag` med förslagspunkter, `reservation_partier`, `rostning` (röster per parti) och `rostning_avser`, och `reservationer` med vilket parti som står bakom vilken reservation.
+2. `dokument DOK_ID --utan-text --utan-debatt` på betänkandet ger `utskottsforslag` med förslagspunkter, `reservation_partier`, `rostning` (röster per parti) och `rostning_avser`, och `reservationer` med vilket parti som står bakom vilken reservation.
 3. `blockrostning --rm … --beteckning … --grupper "S,V,MP,C;M,KD,L,SD"` summerar rösterna per block när frågan gäller hur partigrupperna höll ihop.
 
 Tolka röster försiktigt. ”Ja” är ja till utskottets förslag, och utskottet föreslår ofta avslag på motioner. Ett parti som röstar nej har ofta röstat för sin egen reservation. Omröstningen ställer oftast utskottets förslag mot en enda reservation (`rostning_avser`), och partier bakom andra reservationer avstår då. Reservationen visar partiets ståndpunkt bättre än rösten. Läs förslagspunktens rubrik och `avser` först. Frånvaro och avstående är inte ställningstaganden i sak.

@@ -71,7 +71,7 @@ Erbjud nästa steg: spara listan som CSV (`remisser … --spara fil.csv`), följ
 ## Begränsningar att redovisa
 
 - `sista_svarsdag` tolkas ur sidans text. Kontrollera datumet på remissens sida innan det används för en inlämning.
-- Speglingen uppdateras normalt en gång per dygn men kan släpa flera dygn. `spegling_varning` i svaret från `referens` visar när den gör det. Mycket nya remisser och nyinkomna svar kan saknas.
+- Speglingen uppdateras normalt en gång per dygn men kan släpa flera dygn. `spegling_varning` i svaret visar när den gör det. Mycket nya remisser och nyinkomna svar kan saknas.
 - Remisser från myndigheter och från riksdagens utskott ingår inte, bara de som regeringen publicerar på regeringen.se.
 - Remissvar som skickats in men inte publicerats finns inte i datat.
 

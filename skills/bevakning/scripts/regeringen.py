@@ -38,7 +38,7 @@ import urllib.request
 import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 USER_AGENT = "riksdag-regering-plugin/" + VERSION
 
 G0V = "https://g0v.se"
@@ -204,6 +204,9 @@ class CliError(Exception):
 class InputError(CliError):
     typ = "indata"
 
+    def __init__(self, meddelande: str, atgard: Optional[str] = None, url: Optional[str] = None):
+        super().__init__(meddelande, atgard or "Rätta argumentet och kör igen. Se '<underkommando> --help' för giltiga värden.", url)
+
 
 class LocalWriteError(InputError):
     """A local file could not be written (read-only or full folder, name clash). Not a network problem; never retried."""
@@ -313,6 +316,8 @@ def slice_text(text: str, offset: int, max_chars: int) -> Dict[str, Any]:
     out: Dict[str, Any] = {"text": text[start:end], "total_chars": len(text), "offset": start}
     if end < len(text):
         out["next_offset"] = end
+    if offset >= len(text) > 0:
+        out["notering"] = "--offset %d ligger efter textens slut (%d tecken), så ingen text visas." % (offset, len(text))
     return out
 
 
@@ -1720,7 +1725,7 @@ def hamta_dokument(
     source = ""
     if "text" in wanted or item is None:
         markdown, source = fetch_markdown(path)
-    if item is None and markdown is None and "text" not in wanted:
+    if item is None and markdown is None:
         raise NotFoundError(lookup_problem or "Hittade inget dokument.", "Använd url-fältet från 'sok'.")
     heading = re.search(r"^#\s+(.+)$", markdown or "", re.MULTILINE)
     titel = item["title"] if item else (heading.group(1).strip() if heading else None)
@@ -1752,6 +1757,8 @@ def hamta_dokument(
                 "hoppade_over": skipped,
                 "bilagor_utelamnade": omitted or None,
                 "ej_hamtade": not_downloaded,
+                "notering": "Ingen bilaga matchade --matcha \"%s\". `bilagor URL` listar alla filnamn." % matcha
+                if matcha and "bilagor" in wanted and not files and not skipped and not not_downloaded else None,
             }
         )
 
@@ -1994,6 +2001,8 @@ def regering_remisser(query: Dict[str, Any]) -> Dict[str, Any]:
         })
     result = {
         "idag": today, "traffar": len(matches), "visar": len(rows), "genomsokta": attempted,
+        "traffar_avser": "remisser som matchar filtren före kontrollen av sista svarsdag; visar är de öppna bland de genomsökta"
+        if query.get("oppna") else None,
         "avbruten": True if cut_off else None,
         "sidor_som_inte_kunde_hamtas": len(errors) or None,
         "remisser": rows,
@@ -2046,6 +2055,21 @@ def regering_referens(amnen: bool = False) -> Dict[str, Any]:
         result["varning"] = "Statsråd och ämnen kunde inte läsas: %s" % error.meddelande
         return result
     sender_codes = {code for item in press for code in (item.get("senders") or [])}
+    # Senders of the last 90 days, newest first: who is publishing as a minister now. The full list below covers all years.
+    cutoff = (datetime.date.fromisoformat(stockholm_date()) - datetime.timedelta(days=90)).isoformat()
+    latest_by_sender: Dict[str, str] = {}
+    for item in press:
+        published = str(item.get("published") or "")[:10]
+        if published < cutoff:
+            continue
+        for code in item.get("senders") or []:
+            name = code_names.get(code)
+            if name and not is_department(name) and name not in ("Regeringen", "Regeringskansliet"):
+                latest_by_sender[name] = max(latest_by_sender.get(name, ""), published)
+    result["avsandare_senaste_90_dagarna"] = [
+        {"namn": name, "senaste_pressmeddelande": date}
+        for name, date in sorted(latest_by_sender.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)
+    ]
     result["statsrad_och_avsandare"] = sorted({code_names[c] for c in sender_codes if code_names.get(c) and not is_department(code_names[c])}, key=_sv_key)
     if amnen:
         topic_codes = {code for item in press for code in (item.get("categories") or [])}
@@ -2571,6 +2595,10 @@ def _check_date(value: Optional[str], name: str) -> Optional[str]:
         return None
     if not re.match(r"^\d{4}-\d{2}-\d{2}\Z", value):
         raise InputError("Datum ska anges som ÅÅÅÅ-MM-DD (%s fick \"%s\")." % (name, value))
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        raise InputError("Datumet finns inte i kalendern (%s fick \"%s\")." % (name, value), "Ange ett giltigt datum som ÅÅÅÅ-MM-DD.")
     return value
 
 
@@ -2630,6 +2658,34 @@ def _finish(args: argparse.Namespace, result: Dict[str, Any], main_key: str) -> 
     return export_result(result, main_key, args.spara) if getattr(args, "spara", None) else result
 
 
+def _with_mirror_status(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Add spegling_varning to a result when the g0v.se mirror lags, so an empty answer is not read as 'nothing published'."""
+    try:
+        status, _raw, _wire = fetch_json(G0V + "/api/latest_updated.json")
+    except CliError:
+        return result
+    latest = status.get("latest_updated") if isinstance(status, dict) else None
+    warning = mirror_warning(latest, stockholm_date())
+    if warning:
+        result["senast_uppdaterad"] = latest
+        result["spegling_varning"] = warning
+    return result
+
+
+EMPTY_HINT = (
+    "Inga träffar. --statsrad matchar personnamn och --departement departementsnamn så som regeringen.se skriver dem "
+    "('referens' listar dem), och --sok är ordagrann."
+)
+
+
+def _with_empty_hint(args: argparse.Namespace, result: Dict[str, Any]) -> Dict[str, Any]:
+    """Explain an empty answer when a name filter was used: an unknown name gives no hits, not an error."""
+    empty = result.get("traffar") == 0 or result.get("antal_dokument") == 0
+    if empty and (getattr(args, "statsrad", None) or getattr(args, "departement", None)):
+        result["notering"] = EMPTY_HINT
+    return result
+
+
 def _need_url(value: str) -> str:
     url = _check_text(value, "URL", 400) or ""
     if len(url.strip()) < 5:
@@ -2642,13 +2698,16 @@ def run_command(args: argparse.Namespace) -> Dict[str, Any]:
     spara = getattr(args, "spara", None)
     if spara and os.path.splitext(spara)[1].lower() not in (".json", ".csv"):  # fail before any download
         raise InputError("--spara måste sluta på .json eller .csv (fick \"%s\")." % spara, "Ange t.ex. --spara resultat.csv.")
+    start, end = _check_date(getattr(args, "from_", None), "--from"), _check_date(getattr(args, "tom", None), "--tom")
+    if start and end and start > end:
+        raise InputError("--from (%s) är senare än --tom (%s)." % (start, end), "Byt plats på datumen.")
     if command == "sok":
         query = _filters(args)
         _paging(args, query)
         if not query.get("alla"):
             query["antal"] = _check_int(args.antal, "--antal", 1, 100)
             query["offset"] = _check_int(args.offset, "--offset", 0, None)
-        return _finish(args, search_regering(query), "dokument")
+        return _with_mirror_status(_with_empty_hint(args, _finish(args, search_regering(query), "dokument")))
     if command == "nytt":
         query = _filters(args)
         _paging(args, query)
@@ -2656,8 +2715,10 @@ def run_command(args: argparse.Namespace) -> Dict[str, Any]:
             query["antal"] = _check_int(args.antal, "--antal", 1, 100)
             query["offset"] = _check_int(args.offset, "--offset", 0, None)
         query["sedan"] = _check_date(args.sedan, "--sedan")
+        if query["sedan"] and query["sedan"] > stockholm_date():
+            raise InputError("--sedan (%s) ligger i framtiden." % query["sedan"], "Ange dagens datum eller ett tidigare.")
         query["dagar"] = _check_int(args.dagar, "--dagar", 1, 3650)
-        return _finish(args, regering_nytt(query), "dokument")
+        return _with_empty_hint(args, _finish(args, regering_nytt(query), "dokument"))
     if command == "dokument":
         url = _need_url(args.url)
         offset = _check_int(args.offset, "--offset", 0, None) or 0
@@ -2674,7 +2735,7 @@ def run_command(args: argparse.Namespace) -> Dict[str, Any]:
             "dagar": _check_int(args.dagar, "--dagar", 1, 3650), "from": _check_date(args.from_, "--from"), "tom": _check_date(args.tom, "--tom"),
             "antal": _check_int(args.antal, "--antal", 1, 60),
         }
-        return _finish(args, regering_remisser(query), "remisser")
+        return _with_mirror_status(_with_empty_hint(args, _finish(args, regering_remisser(query), "remisser")))
     if command == "hamta":
         url = _need_url(args.url)
         vad = parse_vad(args.vad)
@@ -2687,7 +2748,7 @@ def run_command(args: argparse.Namespace) -> Dict[str, Any]:
         if args.gruppering not in GRUPPERINGAR:
             given = ' (fick "%s")' % args.gruppering if args.gruppering else ""
             raise InputError("--gruppering krävs och måste vara en av: %s%s." % (", ".join(GRUPPERINGAR), given), "Ange t.ex. --gruppering departement.")
-        return _finish(args, regering_statistik(_filters(args), args.gruppering), "grupper")
+        return _with_mirror_status(_with_empty_hint(args, _finish(args, regering_statistik(_filters(args), args.gruppering), "grupper")))
     if command == "kedja":
         return get_lagstiftningskedja(_need_url(args.url))
     if command == "arenden":
@@ -2705,7 +2766,7 @@ def run_command(args: argparse.Namespace) -> Dict[str, Any]:
         if not query.get("alla"):
             query["antal"] = _check_int(args.antal, "--antal", 1, 200)
             query["offset"] = _check_int(args.offset, "--offset", 0, None)
-        return _finish(args, search_regeringsarenden(query), "arenden")
+        return _with_mirror_status(_finish(args, search_regeringsarenden(query), "arenden"))
     if command == "referens":
         return regering_referens(bool(args.amnen))
     if command == "cache":
